@@ -12,7 +12,12 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "dev:storefront": "turbo run dev --filter=@minieshop/storefront",
-    "dev:api": "turbo run dev --filter=@minieshop/api"
+    "dev:api": "turbo run dev --filter=@minieshop/api",
+    "storybook": "pnpm --filter @minieshop/ui storybook",
+    "build-storybook": "pnpm --filter @minieshop/ui build-storybook",
+    "test:storybook": "pnpm --filter @minieshop/ui test:storybook",
+    "test:visual": "pnpm --filter @minieshop/ui test:visual",
+    "test:visual:update": "pnpm --filter @minieshop/ui test:visual:update"
   },
   "devDependencies": {
     "turbo": "2.11.13"

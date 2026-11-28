@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@import "../src/tokens/tokens.css";
+@source "../src";
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    background-color: var(--surface-page);
+    color: var(--fg-body);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--fg-heading);
+  }
+}

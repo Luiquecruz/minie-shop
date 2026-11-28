@@ -8,10 +8,10 @@ Project constitution, context, and operational guidelines for AI agents and deve
 
 **Progressive Minie Shop** is an incremental full-stack e-commerce monorepo built in structured phases with a modular NestJS + Fastify backend, shared Zod contracts, React Email templates, and a React + TypeScript + Tailwind CSS v4 storefront.
 
-- **Current Phase:** **Phase 8 — Design System (In Progress — `SDD-0006`):** Slice 1 completed (`packages/ui` / `@minieshop/ui` unbundled ESM `tsc` `7.0.2` foundation, React-free `@minieshop/ui/tokens` CSS-first `light-dark()` tokens + `styles.css` `@source` preset + `cn()`, strict Oxlint boundaries, `publint --strict`, storefront token consumption, and `ADR-0025`).
+- **Current Phase:** **Phase 8 — Design System (In Progress — `SDD-0006`):** Slices 1–2 completed (`packages/ui` / `@minieshop/ui` unbundled ESM `tsc` `7.0.2` foundation, React-free `@minieshop/ui/tokens` CSS-first `light-dark()` tokens + `styles.css` `@source` preset + `cn()`, Storybook 10 + `@storybook/addon-mcp` (`componentsManifest`), dual-theme Light/Dark Playwright Chromium `addon-a11y`, pinned Linux Docker visual regression baselines, `.github/workflows/ui.yml`, `ADR-0025`, and `ADR-0026`).
 - **Next Planned Slices (Phase 8):**
-  - **Slice 2:** Storybook 10 + `@storybook/addon-mcp`, Playwright Chromium `addon-a11y`, Linux Docker visual snapshots, `.github/workflows/ui.yml`, and `ADR-0026`.
-  - **Slices 3–6:** Core & APG interactive primitives, incremental Storefront adoption, and Changesets release pipeline.
+  - **Slice 3:** Core Server-safe & simple primitives (`Button`, `IconButton`, `Badge`, `Alert`, `Card`, `Input`/`Field`, `Select`, `Skeleton`, `Spinner`, `VisuallyHidden`).
+  - **Slices 4–6:** Native-first + APG interactive primitives, incremental Storefront adoption, and Changesets release pipeline.
 
 ---
 
@@ -25,7 +25,7 @@ Project constitution, context, and operational guidelines for AI agents and deve
 | **Shared Contracts** | `@minieshop/contracts` + Zod | `zod 4.6.7` | Strict server schemas (`.strict()`), tolerant client schemas (`.strip()`), `publint --strict` verified |
 | **Transactional Email** | `@minieshop/email` | React Email | HTML + plain-text renderers with unit tests & ESLint |
 | **Storefront Build & UI** | Vite + React + TypeScript | `vite ^8.3.4`, `react ^19.3.1`, `typescript 7.0.2` (web) / `5.9.3` (node) | Stack-pinned TypeScript (`ADR-0023`), strict mode (`allowJs: false`), dev server on port `5199` |
-| **Design System** | `@minieshop/ui` (`packages/ui`) | `typescript 7.0.2`, `clsx ^2.1.1`, `tailwind-merge ^3.7.1` | Standalone, app-agnostic, RSC-ready tokens (`./tokens`, `./tokens.css`, `./styles.css`), unbundled ESM `tsc`, Oxlint boundaries, `publint --strict` (`ADR-0025`) |
+| **Design System** | `@minieshop/ui` (`packages/ui`) | `typescript 7.0.2`, `storybook ^10.6.9`, `clsx ^2.1.1`, `tailwind-merge ^3.7.1` | Standalone, app-agnostic, RSC-ready tokens (`./tokens`, `./tokens.css`, `./styles.css`), Storybook 10 + `addon-mcp` (`componentsManifest`), dual-theme Chromium `addon-a11y`, Linux Docker visual snapshots, `publint --strict` (`ADR-0025`, `ADR-0026`) |
 | **Styling & Theming** | Tailwind CSS v4 (`@tailwindcss/vite`) + `@minieshop/ui/tokens` | `tailwindcss ^4.3.5`, `@minieshop/ui` | Single CSS entrypoint (`apps/storefront/src/index.css`) importing `@minieshop/ui/styles.css`, 2-tier `light-dark()` tokens, `html[data-theme]`, anti-FOUC script (`ADR-0024`, `ADR-0025`) |
 | **Server State & Search UI** | `@tanstack/react-query` + `react-instantsearch` | `^5.108.2` / `7.55.1` (lazy `/search` chunk only) | Cursor pagination (`useInfiniteQuery`), `keepPreviousData`, optimistic Favorites queue, `useCombobox` APG |
 | **Global Client State** | `@reduxjs/toolkit` + `react-redux` | `^2.13.0` / `^9.3.0` | Pure `cartSlice` (frozen) & `currencySlice`, memoized `createSelector`, `createListenerMiddleware` `localStorage` persistence |
@@ -56,6 +56,11 @@ pnpm test                                     # Unit & Vitest + vitest-axe suite
 pnpm build                                    # Build contracts, email, API, and storefront production bundle
 pnpm audit --audit-level=high                 # Blocking security audit gate (must report 0 high/critical)
 pnpm --filter @minieshop/ui lint:pkg          # Validate @minieshop/ui exports via publint --strict
+pnpm storybook                                # Run @minieshop/ui Storybook 10 + MCP server on http://localhost:6006
+pnpm build-storybook                          # Build static Storybook 10 + componentsManifest in packages/ui/storybook-static
+pnpm test:storybook                           # Run Playwright Chromium + dual-theme Light/Dark addon-a11y tests
+pnpm test:visual                              # Verify visual regression snapshots via pinned Linux Playwright Docker image
+pnpm test:visual:update                       # Regenerate visual regression PNG baselines via pinned Linux Playwright Docker image
 pnpm --filter @minieshop/contracts lint:pkg   # Validate @minieshop/contracts exports via publint --strict
 pnpm --filter @minieshop/api test:integration # Run API HTTP, search & security integration suite (PG + Meilisearch)
 pnpm --filter @minieshop/storefront metrics   # Run Playwright metrics suite against live stack
