@@ -29,7 +29,7 @@ flowchart LR
     CFG["@minieshop/config\ntsconfig.{base,node,web}, ESLint, Prettier"]
     CTR["@minieshop/contracts\nZod v4 (.strict server / .strip client)"]
     EML["@minieshop/email\nReact Email"]
-    UI["@minieshop/ui\nCSS-first light-dark() tokens & RSC-safe ESM"]
+    UI["@minieshop/ui\nCSS-first light-dark() tokens, Storybook 10 + MCP & RSC-safe ESM"]
   end
 
   HTTP --> CAT
@@ -136,4 +136,4 @@ flowchart TD
 
 ## 5. Architecture Decision Records
 
-All incremental architectural decisions are recorded in [`docs/adr/README.md`](./adr/README.md) (`ADR-0001` through `ADR-0025`).
+All incremental architectural decisions are recorded in [`docs/adr/README.md`](./adr/README.md) (`ADR-0001` through `ADR-0026`).

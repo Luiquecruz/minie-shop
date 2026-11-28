@@ -1,0 +1,91 @@
+name: Design System UI CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+    paths:
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'packages/ui/**'
+      - 'packages/config/**'
+      - '.github/workflows/ui.yml'
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'packages/ui/**'
+      - 'packages/config/**'
+      - '.github/workflows/ui.yml'
+
+concurrency:
+  group: ui-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-quality:
+    name: UI Lint, Typecheck, Build, A11y & Visual Snapshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Cache Turborepo
+        uses: actions/cache@v6
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-ui-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-ui-
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint, typecheck, build, package-check, and unit tests
+        run: |
+          pnpm --filter @minieshop/ui lint
+          pnpm --filter @minieshop/ui typecheck
+          pnpm --filter @minieshop/ui build
+          pnpm --filter @minieshop/ui lint:pkg
+          pnpm --filter @minieshop/ui test
+
+      - name: Verify publish tarball excludes Storybook and test files
+        run: |
+          TARBALL_LIST="$(pnpm --filter @minieshop/ui pack --dry-run)"
+          echo "$TARBALL_LIST"
+          if echo "$TARBALL_LIST" | grep -Eq '(\.storybook/|storybook-static/|visual/|\.stories\.|\.test\.)'; then
+            echo "Unexpected Storybook or test files found in @minieshop/ui tarball"
+            exit 1
+          fi
+
+      - name: Install Playwright Chromium for Storybook a11y browser tests
+        run: pnpm --filter @minieshop/ui exec playwright install --with-deps chromium
+
+      - name: Run Storybook Playwright Chromium + dual-theme addon-a11y tests
+        run: pnpm --filter @minieshop/ui test:storybook
+
+      - name: Build static Storybook 10 and verify MCP componentsManifest
+        run: |
+          pnpm --filter @minieshop/ui build-storybook
+          test -s packages/ui/storybook-static/manifests/components.json
+
+      - name: Run visual regression snapshots inside pinned Linux Playwright container
+        run: pnpm --filter @minieshop/ui test:visual
+
+      - name: Dependency audit gate (blocking on high/critical)
+        run: pnpm audit --audit-level=high

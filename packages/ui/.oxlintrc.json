@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["dist/**"],
+  "ignorePatterns": ["dist/**", "storybook-static/**"],
   "plugins": ["react", "oxc", "typescript", "jsx-a11y", "import"],
   "rules": {
     "react/rules-of-hooks": "error",
