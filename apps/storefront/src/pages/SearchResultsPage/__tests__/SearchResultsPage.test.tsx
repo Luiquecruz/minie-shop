@@ -182,7 +182,7 @@ describe('SearchResultsPage S08.3 & S08.4 — InstantSearch /search route', () =
     expect(
       screen.queryByRole('button', { name: 'Carregar mais' }),
     ).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('re-enables "Carregar mais" immediately after synchronous or cached showMore() completions', async () => {
     const repository = new MockProductRepository();

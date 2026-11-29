@@ -61,8 +61,14 @@ function extractTelemetryFromUserData(
   return null;
 }
 
+const hitDtoCache = new WeakMap<StorefrontSearchHit, ProductCardDTO>();
+
 function toProductCardDto(hit: StorefrontSearchHit): ProductCardDTO {
-  return {
+  const cached = hitDtoCache.get(hit);
+  if (cached) {
+    return cached;
+  }
+  const dto: ProductCardDTO = {
     id: hit.id,
     slug: hit.slug,
     name: hit.name,
@@ -72,6 +78,8 @@ function toProductCardDto(hit: StorefrontSearchHit): ProductCardDTO {
     highlights: hit.highlights,
     categorySlug: hit.categorySlug,
   };
+  hitDtoCache.set(hit, dto);
+  return dto;
 }
 
 interface SearchResultsContentProps {

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProductCardDTO } from '@minieshop/contracts';
 import { Badge } from '@minieshop/ui/badge';
@@ -17,7 +18,7 @@ export interface ProductCardProps {
   onAddToCart?: (product: ProductCardDTO) => void;
 }
 
-export function ProductCard({
+export const ProductCard = memo(function ProductCard({
   product,
   onAddToCart,
   onFavoriteError,
@@ -191,6 +192,6 @@ export function ProductCard({
       </div>
     </article>
   );
-}
+});
 
 export default ProductCard;
