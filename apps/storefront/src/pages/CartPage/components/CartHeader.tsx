@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
 import { useCartActions, useCartPageMeta } from '../../../hooks/useCart';
 import { useI18n } from '../../../i18n';
 
@@ -34,17 +36,18 @@ export const CartHeader = memo(function CartHeader() {
           <h1 className="m-0 text-2xl font-extrabold tracking-tight text-fg-heading sm:text-3xl">
             {t('cart.title')}
           </h1>
-          <span className="inline-flex items-center rounded-full border border-brand-border bg-brand-subtle px-3 py-1 text-xs font-bold text-brand">
+          <Badge tone="brand" className="px-3 py-1 font-bold">
             {totalUnits}{' '}
             {totalUnits === 1 ? t('cart.unitSingular') : t('cart.unitPlural')}
-          </span>
+          </Badge>
         </div>
 
         <div>
           {hasItems && (
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-danger-border bg-danger-bg px-3.5 py-2 text-xs font-semibold text-danger transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="border-danger-border bg-danger-bg text-danger-fg hover:bg-danger-bg hover:opacity-90"
               onClick={clearCart}
             >
               <svg
@@ -63,7 +66,7 @@ export const CartHeader = memo(function CartHeader() {
                 />
               </svg>
               <span>{t('cart.clearCart')}</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

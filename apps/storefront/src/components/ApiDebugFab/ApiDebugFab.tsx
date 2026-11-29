@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useDevChaos } from '../../hooks/useDevChaos';
+import { Alert } from '@minieshop/ui/alert';
+import { Button } from '@minieshop/ui/button';
+import * as Card from '@minieshop/ui/card';
+import { IconButton } from '@minieshop/ui/icon-button';
+import { Input } from '@minieshop/ui/input';
 import { cn } from '@minieshop/ui/tokens';
+import { useDevChaos } from '../../hooks/useDevChaos';
 
 /**
  * Development-only floating control for toggling API Chaos headers
@@ -82,133 +87,138 @@ export function ApiDebugFab() {
       {isOpen && (
         <section
           id={popoverId}
-          className="w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-border bg-surface p-4 shadow-card-lg animate-fade-in"
           aria-label="Dev Chaos Controls"
         >
-          <div className="mb-3 flex items-center justify-between border-b border-border-subtle pb-2.5">
-            <span className="text-sm font-bold text-fg-heading">
-              Dev Chaos Controls
-            </span>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-subtle text-fg-muted transition-colors hover:bg-surface-chip hover:text-fg-heading"
-              onClick={closeAndRestoreFocus}
-              aria-label="Close chaos controls"
-            >
-              <svg
-                width="14"
-                height="14"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
+          <Card.Root
+            elevation="lg"
+            className="w-80 max-w-[calc(100vw-2.5rem)] p-4 animate-fade-in"
+          >
+            <div className="mb-3 flex items-center justify-between border-b border-border-subtle pb-2.5">
+              <span className="text-sm font-bold text-fg-heading">
+                Dev Chaos Controls
+              </span>
+              <IconButton
+                ref={closeButtonRef}
+                variant="secondary"
+                size="sm"
+                className="min-h-7 min-w-7 rounded-lg p-1"
+                onClick={closeAndRestoreFocus}
+                aria-label="Close chaos controls"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M6 18L18 6M6 6l12 12"
+                <svg
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </IconButton>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor={delayInputId}
+                  className="text-xs font-semibold text-fg-heading"
+                >
+                  Artificial Delay (ms or min-max)
+                </label>
+                <Input
+                  id={delayInputId}
+                  size="sm"
+                  type="text"
+                  value={config.delay}
+                  placeholder="e.g. 800 or 200-800"
+                  onChange={(e) => setChaosValue('delay', e.target.value)}
+                  className="rounded-lg px-2.5"
                 />
-              </svg>
-            </button>
-          </div>
+              </div>
 
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor={delayInputId}
-                className="text-xs font-semibold text-fg-heading"
-              >
-                Artificial Delay (ms or min-max)
-              </label>
-              <input
-                id={delayInputId}
-                type="text"
-                value={config.delay}
-                placeholder="e.g. 800 or 200-800"
-                onChange={(e) => setChaosValue('delay', e.target.value)}
-                className="w-full rounded-lg border border-border bg-surface-input px-2.5 py-1.5 text-sm text-fg-heading placeholder:text-fg-muted focus:border-brand focus:outline-none"
-              />
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-subtle px-2.5 py-2">
+                <label
+                  htmlFor={failInputId}
+                  className="cursor-pointer text-xs font-semibold text-fg-heading"
+                >
+                  Force Failure (x-chaos-fail=1)
+                </label>
+                <input
+                  id={failInputId}
+                  type="checkbox"
+                  checked={config.fail === '1'}
+                  onChange={(e) =>
+                    setChaosValue('fail', e.target.checked ? '1' : '')
+                  }
+                  className="h-4 w-4 cursor-pointer accent-brand"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor={statusInputId}
+                  className="text-xs font-semibold text-fg-heading"
+                >
+                  Forced HTTP Status (400-599)
+                </label>
+                <Input
+                  id={statusInputId}
+                  size="sm"
+                  type="text"
+                  value={config.status}
+                  placeholder="e.g. 503 or 429"
+                  onChange={(e) => setChaosValue('status', e.target.value)}
+                  className="rounded-lg px-2.5"
+                />
+              </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-subtle px-2.5 py-2">
-              <label
-                htmlFor={failInputId}
-                className="cursor-pointer text-xs font-semibold text-fg-heading"
+            <div className="mt-4 flex items-center gap-2 border-t border-border-subtle pt-3">
+              <Button
+                variant="primary"
+                size="sm"
+                className="flex-1 rounded-lg"
+                onClick={handleInvalidateAll}
               >
-                Force Failure (x-chaos-fail=1)
-              </label>
-              <input
-                id={failInputId}
-                type="checkbox"
-                checked={config.fail === '1'}
-                onChange={(e) =>
-                  setChaosValue('fail', e.target.checked ? '1' : '')
-                }
-                className="h-4 w-4 cursor-pointer accent-brand"
-              />
+                Invalidate Cache
+              </Button>
+              {hasActiveChaos && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="rounded-lg"
+                  onClick={() => {
+                    resetChaos();
+                    showNotice('Chaos cleared');
+                  }}
+                >
+                  Reset Chaos
+                </Button>
+              )}
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor={statusInputId}
-                className="text-xs font-semibold text-fg-heading"
-              >
-                Forced HTTP Status (400-599)
-              </label>
-              <input
-                id={statusInputId}
-                type="text"
-                value={config.status}
-                placeholder="e.g. 503 or 429"
-                onChange={(e) => setChaosValue('status', e.target.value)}
-                className="w-full rounded-lg border border-border bg-surface-input px-2.5 py-1.5 text-sm text-fg-heading placeholder:text-fg-muted focus:border-brand focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-center gap-2 border-t border-border-subtle pt-3">
-            <button
-              type="button"
-              className="flex-1 cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
-              onClick={handleInvalidateAll}
-            >
-              Invalidate Cache
-            </button>
-            {hasActiveChaos && (
-              <button
-                type="button"
-                className="cursor-pointer rounded-lg border border-danger-border bg-danger-bg px-3 py-1.5 text-xs font-semibold text-danger transition-colors hover:opacity-90"
-                onClick={() => {
-                  resetChaos();
-                  showNotice('Chaos cleared');
-                }}
-              >
-                Reset Chaos
-              </button>
+            {notice && (
+              <Alert tone="info" role="status" className="mt-2.5 py-1.5 text-xs">
+                {notice}
+              </Alert>
             )}
-          </div>
-
-          {notice && (
-            <p
-              className="mt-2.5 rounded-lg bg-brand-subtle px-2.5 py-1.5 text-center text-xs font-semibold text-brand"
-              role="status"
-            >
-              {notice}
-            </p>
-          )}
+          </Card.Root>
         </section>
       )}
 
-      <button
+      <Button
         ref={triggerRef}
-        type="button"
+        variant="secondary"
+        size="sm"
         className={cn(
-          'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold shadow-card-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-          hasActiveChaos
-            ? 'border-warning-border bg-warning-bg text-warning'
-            : 'border-border bg-surface text-fg-heading hover:bg-surface-chip',
+          'rounded-full px-3.5 py-2 font-bold shadow-card-md',
+          hasActiveChaos && 'border-warning-border bg-warning-bg text-warning-fg',
         )}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
@@ -238,7 +248,7 @@ export function ApiDebugFab() {
             aria-hidden="true"
           />
         )}
-      </button>
+      </Button>
     </div>
   );
 }

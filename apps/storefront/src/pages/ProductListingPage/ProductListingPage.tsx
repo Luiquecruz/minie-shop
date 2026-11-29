@@ -7,6 +7,14 @@ import type {
   ProductCardDTO,
   ProductSort,
 } from '@minieshop/contracts';
+import { Alert } from '@minieshop/ui/alert';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
+import * as Card from '@minieshop/ui/card';
+import { Container } from '@minieshop/ui/container';
+import { Dropdown, type DropdownOption } from '@minieshop/ui/dropdown';
+import { Skeleton } from '@minieshop/ui/skeleton';
+import { cn } from '@minieshop/ui/tokens';
 import { useCartActions } from '../../hooks/useCart';
 import { useFavoritesQuery } from '../../hooks/useFavorites';
 import {
@@ -15,7 +23,6 @@ import {
   useProductsQuery,
 } from '../../hooks/useProducts';
 import { useI18n } from '../../i18n';
-import { cn } from '@minieshop/ui/tokens';
 import {
   parseCatalogUrlParams,
   serializeCatalogUrlParams,
@@ -23,7 +30,6 @@ import {
 } from '../../utils/catalogUrlParams';
 import CatalogFilters from '../../components/CatalogFilters/CatalogFilters';
 import ProductCard from '../../components/ProductCard/ProductCard';
-import Dropdown, { type DropdownOption } from '../../components/Dropdown/Dropdown';
 
 const PAGE_SIZE = 12;
 
@@ -183,7 +189,7 @@ export function ProductListingPage() {
       : t('plp.resultsUpdated');
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 lg:py-10">
+    <Container className="py-8 lg:py-10">
       <Helmet>
         <title>{t('plp.metaTitle')}</title>
         <meta name="description" content={t('plp.metaDescription')} />
@@ -196,54 +202,20 @@ export function ProductListingPage() {
 
       {/* Optimistic rollback error banner */}
       {favoriteError && (
-        <div
-          className="plp-toast--error fixed bottom-6 right-6 z-[var(--z-toast)] flex max-w-md items-center gap-3 rounded-xl border border-danger-border bg-surface px-4 py-3 text-sm font-medium text-danger shadow-card-lg animate-fade-in"
+        <Alert
+          tone="danger"
           role="alert"
+          className="plp-toast--error fixed bottom-6 right-6 z-[var(--z-toast)] max-w-md bg-surface shadow-card-lg animate-fade-in"
+          onDismiss={() => setFavoriteError(null)}
+          dismissLabel={t('plp.dismissNotification')}
         >
-          <svg
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
-            />
-          </svg>
-          <span className="flex-1">{favoriteError.message}</span>
-          <button
-            type="button"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-surface-chip hover:text-fg-heading"
-            onClick={() => setFavoriteError(null)}
-            aria-label={t('plp.dismissNotification')}
-          >
-            <svg
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
+          {favoriteError.message}
+        </Alert>
       )}
 
       {/* PLP Header */}
       <header className="mb-8 flex flex-col gap-2">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-brand-border bg-brand-subtle px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand">
+        <Badge tone="brand" className="w-fit gap-1.5 px-3 py-1 font-bold uppercase tracking-wider">
           <svg
             width="14"
             height="14"
@@ -260,7 +232,7 @@ export function ProductListingPage() {
             />
           </svg>
           {t('plp.badge')}
-        </span>
+        </Badge>
         <h1 className="m-0 text-2xl font-extrabold tracking-tight text-fg-heading sm:text-3xl">
           {t('plp.title')}
         </h1>
@@ -298,12 +270,9 @@ export function ProductListingPage() {
                 </div>
               )}
               {isTransitioningFilters && (
-                <span
-                  className="plp-sync-pill inline-flex items-center rounded-full border border-brand-border bg-brand-subtle px-2.5 py-0.5 text-xs font-semibold text-brand"
-                  role="status"
-                >
+                <Badge tone="brand" size="sm" className="plp-sync-pill" role="status">
                   {t('plp.updating')}
-                </span>
+                </Badge>
               )}
             </div>
 
@@ -323,8 +292,8 @@ export function ProductListingPage() {
 
           {/* Error State with Retry */}
           {showErrorState && (
-            <div
-              className="flex flex-col items-center gap-3 rounded-2xl border border-danger-border bg-surface px-6 py-12 text-center shadow-card-sm"
+            <Card.Root
+              className="flex flex-col items-center gap-3 border-danger-border px-6 py-12 text-center"
               role="alert"
             >
               <svg
@@ -347,9 +316,9 @@ export function ProductListingPage() {
                   ? productsQuery.error.message
                   : t('plp.errorFallback')}
               </p>
-              <button
-                type="button"
-                className="mt-2 inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-card-sm transition-colors hover:bg-brand-hover disabled:opacity-50"
+              <Button
+                variant="primary"
+                className="mt-2"
                 onClick={() => {
                   void productsQuery.refetch();
                   if (facetsQuery.isError) {
@@ -359,11 +328,12 @@ export function ProductListingPage() {
                     void categoriesQuery.refetch();
                   }
                 }}
-                disabled={productsQuery.isFetching}
+                loading={productsQuery.isFetching}
+                loadingLabel={t('plp.retrying')}
               >
                 {productsQuery.isFetching ? t('plp.retrying') : t('plp.retry')}
-              </button>
-            </div>
+              </Button>
+            </Card.Root>
           )}
 
           {/* Initial Skeleton Loading */}
@@ -374,18 +344,15 @@ export function ProductListingPage() {
               aria-label={t('plp.loadingProducts')}
             >
               {Array.from({ length: 6 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="skeleton-card overflow-hidden rounded-2xl border border-border bg-surface"
-                >
-                  <div className="skeleton-shimmer aspect-[4/3] w-full" />
-                  <div className="flex flex-col gap-3 p-4">
-                    <div className="skeleton-shimmer h-3.5 w-1/3 rounded-md" />
-                    <div className="skeleton-shimmer h-5 w-4/5 rounded-md" />
-                    <div className="skeleton-shimmer h-4 w-full rounded-md" />
-                    <div className="skeleton-shimmer h-4 w-2/5 rounded-md" />
-                  </div>
-                </div>
+                <Card.Root key={index} className="skeleton-card">
+                  <Skeleton className="aspect-[4/3] w-full rounded-none" />
+                  <Card.Body className="flex flex-col gap-3 p-4">
+                    <Skeleton variant="text" className="h-3.5 w-1/3" />
+                    <Skeleton variant="text" className="h-5 w-4/5" />
+                    <Skeleton variant="text" className="w-full" />
+                    <Skeleton variant="text" className="w-2/5" />
+                  </Card.Body>
+                </Card.Root>
               ))}
             </div>
           )}
@@ -412,19 +379,20 @@ export function ProductListingPage() {
 
               {productsQuery.hasNextPage && (
                 <div className="flex justify-center pt-2">
-                  <button
-                    type="button"
-                    className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-6 py-3 text-sm font-bold text-fg-heading shadow-card-sm transition-colors hover:border-brand-border hover:bg-surface-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+                  <Button
+                    variant="secondary"
+                    size="lg"
                     onClick={() => {
                       void productsQuery.fetchNextPage();
                     }}
-                    disabled={productsQuery.isFetchingNextPage}
+                    loading={productsQuery.isFetchingNextPage}
+                    loadingLabel={t('plp.loadingMore')}
                     aria-busy={productsQuery.isFetchingNextPage}
                   >
                     {productsQuery.isFetchingNextPage
                       ? t('plp.loadingMore')
                       : t('plp.loadMore')}
-                  </button>
+                  </Button>
                 </div>
               )}
             </>
@@ -432,7 +400,7 @@ export function ProductListingPage() {
 
           {/* Empty State */}
           {showResults && products.length === 0 && (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface px-6 py-14 text-center shadow-card-sm">
+            <Card.Root className="flex flex-col items-center gap-3 px-6 py-14 text-center">
               <svg
                 className="h-12 w-12 text-fg-muted"
                 fill="none"
@@ -451,18 +419,14 @@ export function ProductListingPage() {
                 {t('plp.emptyTitle')}
               </h2>
               <p className="max-w-md text-sm text-fg-muted">{t('plp.emptyText')}</p>
-              <button
-                type="button"
-                className="mt-2 inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-card-sm transition-colors hover:bg-brand-hover"
-                onClick={handleResetFilters}
-              >
+              <Button variant="primary" className="mt-2" onClick={handleResetFilters}>
                 {t('plp.clearFilters')}
-              </button>
-            </div>
+              </Button>
+            </Card.Root>
           )}
         </div>
       </div>
-    </div>
+    </Container>
   );
 }
 

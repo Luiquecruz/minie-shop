@@ -4,9 +4,12 @@ import type {
   FacetAttributeDTO,
   FacetsDTO,
 } from '@minieshop/contracts';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
+import { Input } from '@minieshop/ui/input';
+import { cn } from '@minieshop/ui/tokens';
 import { useI18n } from '../../i18n';
 import { useCurrency } from '../../hooks/useCurrency';
-import { cn } from '@minieshop/ui/tokens';
 import {
   hasActiveCatalogFilters,
   type CatalogUrlState,
@@ -132,8 +135,9 @@ function NumericAttributeFacet({
           >
             {t('filters.minValue')}
           </label>
-          <input
+          <Input
             id={`${idPrefix}-min`}
+            size="sm"
             type="number"
             inputMode="decimal"
             value={minText}
@@ -145,7 +149,7 @@ function NumericAttributeFacet({
               setMinText(nextMinText);
               scheduleCommit(nextMinText, maxText);
             }}
-            className="w-full rounded-lg border border-border bg-surface-input px-2.5 py-1.5 text-sm text-fg-heading placeholder:text-fg-muted focus:border-brand focus:outline-none"
+            className="rounded-lg px-2.5"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -155,8 +159,9 @@ function NumericAttributeFacet({
           >
             {t('filters.maxValue')}
           </label>
-          <input
+          <Input
             id={`${idPrefix}-max`}
+            size="sm"
             type="number"
             inputMode="decimal"
             value={maxText}
@@ -168,7 +173,7 @@ function NumericAttributeFacet({
               setMaxText(nextMaxText);
               scheduleCommit(minText, nextMaxText);
             }}
-            className="w-full rounded-lg border border-border bg-surface-input px-2.5 py-1.5 text-sm text-fg-heading placeholder:text-fg-muted focus:border-brand focus:outline-none"
+            className="rounded-lg px-2.5"
           />
         </div>
       </div>
@@ -348,13 +353,14 @@ export function CatalogFilters({
             {t('filters.heading')}
           </h2>
           {activeFilters && (
-            <button
-              type="button"
-              className="cursor-pointer rounded-lg border border-brand-border bg-brand-subtle px-2.5 py-1 text-xs font-semibold text-brand transition-colors hover:bg-brand-subtle-hover focus-visible:outline-2 focus-visible:outline-brand"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="min-h-7 rounded-lg border-brand-border bg-brand-subtle px-2.5 py-1 text-brand-fg hover:bg-brand-subtle-hover"
               onClick={handleClearAllClick}
             >
               {t('filters.clearAll')}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -398,9 +404,9 @@ export function CatalogFilters({
                     onClick={() => handleCategorySelect(cat.slug)}
                   >
                     <span>{cat.name}</span>
-                    <span className="rounded-full bg-surface-chip px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-muted">
+                    <Badge tone="neutral" size="sm" className="border-0 tabular-nums text-fg-muted">
                       {rootCount}
-                    </span>
+                    </Badge>
                   </button>
 
                   {cat.children.length > 0 && (
@@ -424,9 +430,13 @@ export function CatalogFilters({
                               onClick={() => handleCategorySelect(child.slug)}
                             >
                               <span>{child.name}</span>
-                              <span className="rounded-full bg-surface-chip px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fg-muted">
+                              <Badge
+                                tone="neutral"
+                                size="sm"
+                                className="border-0 text-[11px] tabular-nums text-fg-muted"
+                              >
                                 {childCount}
-                              </span>
+                              </Badge>
                             </button>
                           </li>
                         );
@@ -481,8 +491,9 @@ export function CatalogFilters({
               >
                 {t('filters.minPriceLabel', { currency: currentCurrency })}
               </label>
-              <input
+              <Input
                 id={minPriceId}
+                size="sm"
                 type="number"
                 min="0"
                 step="1"
@@ -498,7 +509,7 @@ export function CatalogFilters({
                   setMinPriceText(nextMinText);
                   schedulePriceCommit(nextMinText, maxPriceText);
                 }}
-                className="w-full rounded-lg border border-border bg-surface-input px-2.5 py-1.5 text-sm text-fg-heading placeholder:text-fg-muted focus:border-brand focus:outline-none"
+                className="rounded-lg px-2.5"
               />
             </div>
 
@@ -509,8 +520,9 @@ export function CatalogFilters({
               >
                 {t('filters.maxPriceLabel', { currency: currentCurrency })}
               </label>
-              <input
+              <Input
                 id={maxPriceId}
+                size="sm"
                 type="number"
                 min="0"
                 step="1"
@@ -526,7 +538,7 @@ export function CatalogFilters({
                   setMaxPriceText(nextMaxText);
                   schedulePriceCommit(minPriceText, nextMaxText);
                 }}
-                className="w-full rounded-lg border border-border bg-surface-input px-2.5 py-1.5 text-sm text-fg-heading placeholder:text-fg-muted focus:border-brand focus:outline-none"
+                className="rounded-lg px-2.5"
               />
             </div>
           </div>

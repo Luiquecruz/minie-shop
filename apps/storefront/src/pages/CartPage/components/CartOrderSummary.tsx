@@ -1,5 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Alert } from '@minieshop/ui/alert';
+import { Button } from '@minieshop/ui/button';
+import { Skeleton } from '@minieshop/ui/skeleton';
 import { useCartSummaryState } from '../../../hooks/useCart';
 import { useCurrency } from '../../../hooks/useCurrency';
 import { useI18n } from '../../../i18n';
@@ -132,9 +135,11 @@ export const CartOrderSummary = memo(function CartOrderSummary({
           <dt>{t('cart.subtotalWithUnits', { count: totalUnits })}</dt>
           <dd className="m-0 font-semibold tabular-nums text-fg-heading">
             {isTotalsLoading ? (
-              <span
-                className="skeleton-shimmer inline-block h-4 w-20 rounded-md"
+              <Skeleton
+                variant="text"
+                aria-hidden={false}
                 aria-label={t('cart.updatingSubtotal')}
+                className="inline-block h-4 w-20"
               />
             ) : hasCurrencyMismatch ? (
               '—'
@@ -149,9 +154,11 @@ export const CartOrderSummary = memo(function CartOrderSummary({
             <dt>{t('cart.promoLine', { code: appliedCoupon.code })}</dt>
             <dd className="m-0 font-bold tabular-nums">
               {isTotalsLoading ? (
-                <span
-                  className="skeleton-shimmer inline-block h-4 w-20 rounded-md"
+                <Skeleton
+                  variant="text"
+                  aria-hidden={false}
                   aria-label={t('cart.updatingDiscount')}
+                  className="inline-block h-4 w-20"
                 />
               ) : hasCurrencyMismatch ? (
                 '—'
@@ -170,9 +177,11 @@ export const CartOrderSummary = memo(function CartOrderSummary({
           </dt>
           <dd className="m-0 font-semibold tabular-nums text-fg-heading">
             {isTotalsLoading ? (
-              <span
-                className="skeleton-shimmer inline-block h-4 w-20 rounded-md"
+              <Skeleton
+                variant="text"
+                aria-hidden={false}
                 aria-label={t('cart.updatingShipping')}
+                className="inline-block h-4 w-20"
               />
             ) : hasCurrencyMismatch ? (
               '—'
@@ -203,9 +212,11 @@ export const CartOrderSummary = memo(function CartOrderSummary({
           </dt>
           <dd className="m-0 text-xl font-extrabold tabular-nums text-fg-heading">
             {isTotalsLoading ? (
-              <span
-                className="skeleton-shimmer inline-block h-6 w-24 rounded-md"
+              <Skeleton
+                variant="text"
+                aria-hidden={false}
                 aria-label={t('cart.updatingEstimatedTotal')}
+                className="inline-block h-6 w-24"
               />
             ) : hasCurrencyMismatch ? (
               '—'
@@ -217,33 +228,16 @@ export const CartOrderSummary = memo(function CartOrderSummary({
       </dl>
 
       {checkoutNotice && (
-        <div
-          className="flex items-center gap-2 rounded-xl border border-info-border bg-info-bg px-3.5 py-2.5 text-xs font-medium text-info"
-          role="status"
-        >
-          <svg
-            width="15"
-            height="15"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"
-            />
-          </svg>
-          <span>{checkoutNotice}</span>
-        </div>
+        <Alert tone="info" role="status" className="px-3.5 py-2.5 text-xs">
+          {checkoutNotice}
+        </Alert>
       )}
 
       <div className="flex flex-col gap-2.5">
-        <button
-          type="button"
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white shadow-card-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
           onClick={handleCheckout}
           disabled={isTotalsLoading || hasCurrencyMismatch || quoteError !== null}
         >
@@ -263,14 +257,16 @@ export const CartOrderSummary = memo(function CartOrderSummary({
             />
           </svg>
           <span>{t('cart.proceedToCheckout')}</span>
-        </button>
+        </Button>
 
-        <Link
-          to="/"
-          className="inline-flex w-full items-center justify-center rounded-xl border border-border bg-surface-subtle px-5 py-2.5 text-sm font-semibold text-fg-heading no-underline transition-colors hover:bg-surface-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        <Button
+          variant="secondary"
+          fullWidth
+          className="no-underline"
+          render={<Link to="/" />}
         >
           {t('cart.continueShopping')}
-        </Link>
+        </Button>
       </div>
     </aside>
   );

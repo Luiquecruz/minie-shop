@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useLocation, useMatch, useNavigate } from 'react-router-dom';
 import type { SearchSuggestionDTO } from '@minieshop/contracts';
-import { useCombobox } from '../../hooks/useCombobox';
+import { useCombobox } from '@minieshop/ui/combobox';
+import { IconButton } from '@minieshop/ui/icon-button';
+import { Spinner } from '@minieshop/ui/spinner';
+import { cn } from '@minieshop/ui/tokens';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MIN_SUGGEST_QUERY_LENGTH, useSearchSuggestQuery } from '../../hooks/useSearch';
 import { useI18n } from '../../i18n';
-import { cn } from '@minieshop/ui/tokens';
 import { MAX_SEARCH_QUERY_LENGTH, parseSearchUrlQuery } from '../../utils/searchUrlParams';
 
 export interface SearchBarProps {
@@ -129,6 +131,14 @@ export function SearchBar({ placeholder }: SearchBarProps) {
     [options, navigateToSearchResults, navigate],
   );
 
+  const optionsResetKey = useMemo(
+    () =>
+      options
+        .map((opt) => (opt.kind === 'seeAll' ? `__seeAll__:${opt.query}` : opt.suggestion.slug))
+        .join('|'),
+    [options],
+  );
+
   const {
     containerRef,
     inputId,
@@ -143,6 +153,7 @@ export function SearchBar({ placeholder }: SearchBarProps) {
   } = useCombobox({
     itemsCount: options.length,
     isOpen,
+    resetKey: optionsResetKey,
     canOpenOnArrow: meetsMinChars,
     onOpenChange: setIsOpen,
     onSelectIndex: handleSelectOption,
@@ -244,38 +255,18 @@ export function SearchBar({ placeholder }: SearchBarProps) {
           />
 
           {showDropdown && isFetching && (
-            <span
-              className="pointer-events-none absolute right-9 flex items-center text-brand"
-              aria-hidden="true"
-            >
-              <svg
-                className="h-4 w-4 animate-spin"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                />
-                <path
-                  className="opacity-90"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                />
-              </svg>
-            </span>
+            <Spinner
+              size="sm"
+              decorative
+              className="pointer-events-none absolute right-9 text-brand"
+            />
           )}
 
           {inputValue.length > 0 && (
-            <button
-              type="button"
-              className="absolute right-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-chip hover:text-fg-heading focus-visible:outline-2 focus-visible:outline-brand"
+            <IconButton
+              variant="ghost"
+              size="sm"
+              className="absolute right-2 min-h-6 min-w-6 rounded-md p-1 text-fg-muted hover:bg-surface-chip hover:text-fg-heading"
               onClick={handleClear}
               aria-label={t('search.clearAria')}
             >
@@ -294,7 +285,7 @@ export function SearchBar({ placeholder }: SearchBarProps) {
                   d="M6 18L18 6M6 6l12 12"
                 />
               </svg>
-            </button>
+            </IconButton>
           )}
         </div>
       </form>

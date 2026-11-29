@@ -9,6 +9,13 @@ import {
   useSearchBox,
 } from 'react-instantsearch';
 import type { ProductCardDTO, SearchMode } from '@minieshop/contracts';
+import { Alert } from '@minieshop/ui/alert';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
+import * as Card from '@minieshop/ui/card';
+import { Container } from '@minieshop/ui/container';
+import { Skeleton } from '@minieshop/ui/skeleton';
+import { cn } from '@minieshop/ui/tokens';
 import { MAX_SEARCH_OFFSET } from '../../domain/repositories/ProductRepository';
 import { useCartActions } from '../../hooks/useCart';
 import {
@@ -19,7 +26,6 @@ import {
   type StorefrontSearchHit,
 } from '../../hooks/useSearch';
 import { useI18n } from '../../i18n';
-import { cn } from '@minieshop/ui/tokens';
 import { parseSearchUrlQuery } from '../../utils/searchUrlParams';
 import ProductCard from '../../components/ProductCard/ProductCard';
 
@@ -55,8 +61,14 @@ function extractTelemetryFromUserData(
   return null;
 }
 
+const hitDtoCache = new WeakMap<StorefrontSearchHit, ProductCardDTO>();
+
 function toProductCardDto(hit: StorefrontSearchHit): ProductCardDTO {
-  return {
+  const cached = hitDtoCache.get(hit);
+  if (cached) {
+    return cached;
+  }
+  const dto: ProductCardDTO = {
     id: hit.id,
     slug: hit.slug,
     name: hit.name,
@@ -66,6 +78,8 @@ function toProductCardDto(hit: StorefrontSearchHit): ProductCardDTO {
     highlights: hit.highlights,
     categorySlug: hit.categorySlug,
   };
+  hitDtoCache.set(hit, dto);
+  return dto;
 }
 
 interface SearchResultsContentProps {
@@ -184,7 +198,7 @@ function SearchResultsContent({ urlQuery }: SearchResultsContentProps) {
     : t('searchPage.metaTitle');
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 lg:py-10">
+    <Container className="flex flex-col gap-6 py-8 lg:py-10">
       <Helmet>
         <title>{metaTitle}</title>
         <meta name="description" content={t('searchPage.metaDescription')} />
@@ -201,40 +215,21 @@ function SearchResultsContent({ urlQuery }: SearchResultsContentProps) {
       </div>
 
       {favoriteError && (
-        <div
-          className="fixed bottom-6 right-6 z-[var(--z-toast)] flex max-w-md items-center gap-3 rounded-xl border border-danger-border bg-surface px-4 py-3 text-sm font-medium text-danger shadow-card-lg animate-fade-in"
+        <Alert
+          tone="danger"
           role="alert"
+          className="fixed bottom-6 right-6 z-[var(--z-toast)] max-w-md bg-surface shadow-card-lg animate-fade-in"
+          onDismiss={() => setFavoriteError(null)}
+          dismissLabel={t('plp.dismissNotification')}
         >
-          <span className="flex-1">{favoriteError.message}</span>
-          <button
-            type="button"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-surface-chip hover:text-fg-heading"
-            onClick={() => setFavoriteError(null)}
-            aria-label={t('plp.dismissNotification')}
-          >
-            <svg
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
+          {favoriteError.message}
+        </Alert>
       )}
 
       <header className="flex flex-col gap-2">
-        <span className="inline-flex w-fit items-center rounded-full border border-brand-border bg-brand-subtle px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand">
+        <Badge tone="brand" className="w-fit px-3 py-1 font-bold uppercase tracking-wider">
           {t('searchPage.badge')}
-        </span>
+        </Badge>
         <h1 className="m-0 text-2xl font-extrabold tracking-tight text-fg-heading sm:text-3xl">
           {t('searchPage.heading')}
         </h1>
@@ -253,43 +248,44 @@ function SearchResultsContent({ urlQuery }: SearchResultsContentProps) {
               </span>
             )}
             {isFetching && !isLoadingMore && (
-              <span
-                className="plp-sync-pill inline-flex items-center rounded-full border border-brand-border bg-brand-subtle px-2.5 py-0.5 text-xs font-semibold text-brand"
-                role="status"
-              >
+              <Badge tone="brand" size="sm" className="plp-sync-pill" role="status">
                 {t('searchPage.updating')}
-              </span>
+              </Badge>
             )}
           </div>
 
           {import.meta.env.DEV && telemetry && telemetry.query === activeQuery && (
-            <span
-              className="rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-medium text-fg-muted"
+            <Badge
+              tone="neutral"
+              size="sm"
+              className="rounded-lg bg-surface-subtle px-2.5 py-1 font-mono font-medium text-fg-muted"
               data-testid="search-dev-badge"
             >
               {t('searchPage.devBadge', {
                 mode: telemetry.mode,
                 ms: telemetry.durationMs,
               })}
-            </span>
+            </Badge>
           )}
         </div>
       )}
 
       {!hasActiveQuery && (
-        <section className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface px-6 py-16 text-center shadow-card-sm">
-          <h2 className="m-0 text-lg font-bold text-fg-heading">
-            {t('searchPage.emptyPromptTitle')}
-          </h2>
-          <p className="max-w-md text-sm text-fg-muted">
-            {t('searchPage.emptyPromptText')}
-          </p>
+        <section>
+          <Card.Root className="flex flex-col items-center gap-2 px-6 py-16 text-center">
+            <h2 className="m-0 text-lg font-bold text-fg-heading">
+              {t('searchPage.emptyPromptTitle')}
+            </h2>
+            <p className="max-w-md text-sm text-fg-muted">
+              {t('searchPage.emptyPromptText')}
+            </p>
+          </Card.Root>
         </section>
       )}
 
       {isErrorState && (
-        <div
-          className="flex flex-col items-center gap-3 rounded-2xl border border-danger-border bg-surface px-6 py-12 text-center shadow-card-sm"
+        <Card.Root
+          className="flex flex-col items-center gap-3 border-danger-border px-6 py-12 text-center"
           role="alert"
         >
           <p className="text-lg font-bold text-fg-heading">
@@ -300,14 +296,10 @@ function SearchResultsContent({ urlQuery }: SearchResultsContentProps) {
               ? error.message
               : t('searchPage.errorFallback')}
           </p>
-          <button
-            type="button"
-            className="mt-2 inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-card-sm transition-colors hover:bg-brand-hover"
-            onClick={handleRetry}
-          >
+          <Button variant="primary" className="mt-2" onClick={handleRetry}>
             {t('searchPage.retry')}
-          </button>
-        </div>
+          </Button>
+        </Card.Root>
       )}
 
       {showInitialSkeleton && (
@@ -317,18 +309,15 @@ function SearchResultsContent({ urlQuery }: SearchResultsContentProps) {
           aria-label={t('searchPage.loadingResults')}
         >
           {Array.from({ length: 6 }).map((_, index) => (
-            <div
-              key={index}
-              className="skeleton-card overflow-hidden rounded-2xl border border-border bg-surface"
-            >
-              <div className="skeleton-shimmer aspect-[4/3] w-full" />
-              <div className="flex flex-col gap-3 p-4">
-                <div className="skeleton-shimmer h-3.5 w-1/3 rounded-md" />
-                <div className="skeleton-shimmer h-5 w-4/5 rounded-md" />
-                <div className="skeleton-shimmer h-4 w-full rounded-md" />
-                <div className="skeleton-shimmer h-4 w-2/5 rounded-md" />
-              </div>
-            </div>
+            <Card.Root key={index} className="skeleton-card">
+              <Skeleton className="aspect-[4/3] w-full rounded-none" />
+              <Card.Body className="flex flex-col gap-3 p-4">
+                <Skeleton variant="text" className="h-3.5 w-1/3" />
+                <Skeleton variant="text" className="h-5 w-4/5" />
+                <Skeleton variant="text" className="w-full" />
+                <Skeleton variant="text" className="w-2/5" />
+              </Card.Body>
+            </Card.Root>
           ))}
         </div>
       )}
@@ -355,17 +344,18 @@ function SearchResultsContent({ urlQuery }: SearchResultsContentProps) {
 
           {canShowLoadMore && (
             <div className="flex justify-center pt-2">
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-6 py-3 text-sm font-bold text-fg-heading shadow-card-sm transition-colors hover:border-brand-border hover:bg-surface-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+              <Button
+                variant="secondary"
+                size="lg"
                 onClick={handleShowMore}
-                disabled={isLoadingMore || isFetching}
+                loading={isLoadingMore || isFetching}
+                loadingLabel={t('searchPage.loadingMore')}
                 aria-busy={isLoadingMore || isFetching}
               >
                 {isLoadingMore || isFetching
                   ? t('searchPage.loadingMore')
                   : t('searchPage.loadMore')}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -381,23 +371,26 @@ function SearchResultsContent({ urlQuery }: SearchResultsContentProps) {
       )}
 
       {showEmptyResults && (
-        <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface px-6 py-14 text-center shadow-card-sm">
-          <h2 className="m-0 text-lg font-bold text-fg-heading">
-            {t('searchPage.emptyResultsTitle')}{' '}
-            <strong className="text-brand">{activeQuery}</strong>
-          </h2>
-          <p className="max-w-md text-sm text-fg-muted">
-            {t('searchPage.emptyResultsTip')}
-          </p>
-          <Link
-            to="/"
-            className="mt-2 inline-flex items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white no-underline shadow-card-sm transition-colors hover:bg-brand-hover"
-          >
-            {t('searchPage.backToCatalog')}
-          </Link>
+        <section>
+          <Card.Root className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <h2 className="m-0 text-lg font-bold text-fg-heading">
+              {t('searchPage.emptyResultsTitle')}{' '}
+              <strong className="text-brand">{activeQuery}</strong>
+            </h2>
+            <p className="max-w-md text-sm text-fg-muted">
+              {t('searchPage.emptyResultsTip')}
+            </p>
+            <Button
+              variant="primary"
+              className="mt-2 no-underline"
+              render={<Link to="/" />}
+            >
+              {t('searchPage.backToCatalog')}
+            </Button>
+          </Card.Root>
         </section>
       )}
-    </div>
+    </Container>
   );
 }
 

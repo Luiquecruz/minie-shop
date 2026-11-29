@@ -41,10 +41,3 @@
     font-family: inherit;
   }
 }
-
-/* Native <dialog> backdrop styling for MiniCart drawer (migrates to @minieshop/ui/drawer in Slice 4) */
-.mini-cart-dialog::backdrop {
-  background: rgba(15, 16, 21, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}

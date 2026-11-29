@@ -1,4 +1,10 @@
 import { Link } from 'react-router-dom';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
+import { Container } from '@minieshop/ui/container';
+import { IconButton } from '@minieshop/ui/icon-button';
+import { Select } from '@minieshop/ui/select';
+import { cn } from '@minieshop/ui/tokens';
 import { useCartBadge } from '../../hooks/useCart';
 import { useCurrency } from '../../hooks/useCurrency';
 import { useTheme, type ThemePreference } from '../../hooks/useTheme';
@@ -7,7 +13,6 @@ import {
   SUPPORTED_LOCALES,
   useI18n,
 } from '../../i18n';
-import { cn } from '@minieshop/ui/tokens';
 import {
   isCurrencyCode,
   SUPPORTED_CURRENCY_LIST,
@@ -104,14 +109,14 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-[var(--z-sticky-nav)] w-full border-b border-border bg-surface-nav backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-6 lg:py-3">
+      <Container className="flex flex-wrap items-center justify-between gap-3 py-2.5 lg:flex-nowrap lg:gap-6 lg:py-3">
         <Link
           to="/"
           className="inline-flex shrink-0 items-center gap-2.5 text-lg font-extrabold tracking-tight text-fg-heading no-underline transition-opacity hover:opacity-90"
           aria-label={t('nav.brandAria')}
         >
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-card-sm"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-solid text-white shadow-card-sm"
             aria-hidden="true"
           >
             <svg
@@ -129,9 +134,13 @@ export function Navbar() {
             </svg>
           </span>
           <span>Minie Shop</span>
-          <span className="hidden rounded-full border border-brand-border bg-brand-subtle px-2 py-0.5 text-[11px] font-bold tracking-wider text-brand sm:inline-flex">
+          <Badge
+            tone="brand"
+            size="sm"
+            className="hidden text-[11px] font-bold tracking-wider sm:inline-flex"
+          >
             V1.0
-          </span>
+          </Badge>
         </Link>
 
         {/* Global Autocomplete Combobox persistent across all routes */}
@@ -150,22 +159,23 @@ export function Navbar() {
               const isActive = themePreference === option.value;
               const label = t(option.labelKey);
               return (
-                <button
+                <IconButton
                   key={option.value}
-                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setTheme(option.value)}
                   aria-pressed={isActive}
                   aria-label={label}
                   title={label}
                   className={cn(
-                    'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand',
+                    'min-h-7 min-w-7 rounded-lg p-1',
                     isActive
-                      ? 'bg-surface text-brand shadow-card-sm'
+                      ? 'bg-surface text-brand-fg shadow-card-sm hover:bg-surface'
                       : 'text-fg-muted hover:text-fg-heading',
                   )}
                 >
                   <ThemeIcon mode={option.value} />
-                </button>
+                </IconButton>
               );
             })}
           </div>
@@ -175,9 +185,11 @@ export function Navbar() {
               <label htmlFor="navbar-language-select" className="sr-only">
                 {t('nav.languageLabel')}
               </label>
-              <select
+              <Select
                 id="navbar-language-select"
-                className="h-9 cursor-pointer rounded-xl border border-border bg-surface-input px-2.5 text-xs font-semibold text-fg-heading transition-colors hover:border-brand-border focus-visible:border-brand focus-visible:outline-none"
+                size="sm"
+                wrapperClassName="w-auto"
+                className="min-h-9 py-1 pl-2.5 pr-8 text-xs font-semibold"
                 value={locale}
                 onChange={handleLocaleChange}
                 aria-label={t('nav.languageAria')}
@@ -187,16 +199,18 @@ export function Navbar() {
                     {loc.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
               <label htmlFor="navbar-currency-select" className="sr-only">
                 {t('nav.currencyLabel')}
               </label>
-              <select
+              <Select
                 id="navbar-currency-select"
-                className="h-9 cursor-pointer rounded-xl border border-border bg-surface-input px-2.5 text-xs font-semibold text-fg-heading transition-colors hover:border-brand-border focus-visible:border-brand focus-visible:outline-none"
+                size="sm"
+                wrapperClassName="w-auto"
+                className="min-h-9 py-1 pl-2.5 pr-8 text-xs font-semibold"
                 value={currentCurrency}
                 onChange={handleCurrencyChange}
                 aria-label={t('nav.currencyAria')}
@@ -206,13 +220,14 @@ export function Navbar() {
                     {currency.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
-          <button
-            type="button"
-            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-fg-heading shadow-card-sm transition-colors hover:border-brand-border hover:bg-surface-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          <Button
+            variant="secondary"
+            size="sm"
+            className="min-h-9 px-3 text-sm"
             onClick={toggleCart}
             aria-label={t('nav.cartAria', { count: cartCount })}
           >
@@ -232,12 +247,12 @@ export function Navbar() {
               />
             </svg>
             <span className="hidden sm:inline">{t('nav.cartLabel')}</span>
-            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white">
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand-solid px-1.5 py-0.5 text-xs font-bold leading-none text-white">
               {cartCount}
             </span>
-          </button>
+          </Button>
         </div>
-      </div>
+      </Container>
     </header>
   );
 }

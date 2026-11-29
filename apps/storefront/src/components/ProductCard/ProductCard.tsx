@@ -1,9 +1,13 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProductCardDTO } from '@minieshop/contracts';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
+import { IconButton } from '@minieshop/ui/icon-button';
+import { cn } from '@minieshop/ui/tokens';
 import { useCartActions } from '../../hooks/useCart';
 import { useFavorites } from '../../hooks/useFavorites';
 import { useI18n } from '../../i18n';
-import { cn } from '@minieshop/ui/tokens';
 import AttributeIcon from '../AttributeIcon/AttributeIcon';
 import PriceBox from '../PriceBox/PriceBox';
 import ProductImage from '../ProductImage/ProductImage';
@@ -14,7 +18,7 @@ export interface ProductCardProps {
   onAddToCart?: (product: ProductCardDTO) => void;
 }
 
-export function ProductCard({
+export const ProductCard = memo(function ProductCard({
   product,
   onAddToCart,
   onFavoriteError,
@@ -62,19 +66,20 @@ export function ProductCard({
           aria-label={t('card.viewDetails', { name })}
         >
           <div className="relative">
-            <span className="absolute left-3 top-3 z-10 rounded-full border border-border bg-surface/90 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-fg-heading backdrop-blur-sm">
+            <Badge
+              tone="neutral"
+              size="sm"
+              className="absolute left-3 top-3 z-10 bg-surface/90 text-[11px] uppercase tracking-wide backdrop-blur-sm"
+            >
               {categorySlug}
-            </span>
-            <span
-              className={cn(
-                'absolute bottom-3 left-3 z-10 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-sm',
-                inStock
-                  ? 'border-success-border bg-surface/90 text-success'
-                  : 'border-danger-border bg-surface/90 text-danger',
-              )}
+            </Badge>
+            <Badge
+              tone={inStock ? 'success' : 'danger'}
+              size="sm"
+              className="absolute bottom-3 left-3 z-10 bg-surface/90 text-[11px] backdrop-blur-sm"
             >
               {inStock ? t('card.inStock') : t('card.outOfStock')}
-            </span>
+            </Badge>
             <ProductImage
               image={image}
               productName={name}
@@ -85,13 +90,14 @@ export function ProductCard({
           </div>
         </Link>
 
-        <button
-          type="button"
+        <IconButton
+          variant="secondary"
+          size="sm"
           className={cn(
-            'product-card__favorite-btn absolute right-3 top-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border bg-surface/90 shadow-card-sm backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+            'product-card__favorite-btn absolute right-3 top-3 z-10 min-h-9 min-w-9 rounded-full bg-surface/90 shadow-card-sm backdrop-blur-sm',
             favorited
-              ? 'border-danger-border text-danger'
-              : 'border-border text-fg-muted hover:border-danger-border hover:text-danger',
+              ? 'border-danger-border text-danger-fg hover:border-danger-border hover:bg-surface'
+              : 'text-fg-muted hover:border-danger-border hover:text-danger-fg',
           )}
           onClick={() => toggleFavorite(id)}
           aria-pressed={favorited}
@@ -117,7 +123,7 @@ export function ProductCard({
               d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
             />
           </svg>
-        </button>
+        </IconButton>
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -152,9 +158,10 @@ export function ProductCard({
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3">
           <PriceBox price={price} size="md" />
 
-          <button
-            type="button"
-            className="product-card__btn inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-white shadow-card-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-surface-chip disabled:text-fg-muted disabled:shadow-none"
+          <Button
+            variant="primary"
+            size="sm"
+            className="product-card__btn px-3.5 py-2"
             disabled={!inStock}
             onClick={() => {
               if (onAddToCart) {
@@ -180,11 +187,11 @@ export function ProductCard({
               />
             </svg>
             {inStock ? t('card.addToCart') : t('card.outOfStock')}
-          </button>
+          </Button>
         </div>
       </div>
     </article>
   );
-}
+});
 
 export default ProductCard;
