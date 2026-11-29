@@ -16,7 +16,51 @@
       "import": "./dist/tokens/index.js"
     },
     "./tokens.css": "./dist/tokens/tokens.css",
-    "./styles.css": "./dist/tokens/styles.css"
+    "./styles.css": "./dist/tokens/styles.css",
+    "./alert": {
+      "types": "./dist/primitives/alert/index.d.ts",
+      "import": "./dist/primitives/alert/index.js"
+    },
+    "./badge": {
+      "types": "./dist/primitives/badge/index.d.ts",
+      "import": "./dist/primitives/badge/index.js"
+    },
+    "./button": {
+      "types": "./dist/primitives/button/index.d.ts",
+      "import": "./dist/primitives/button/index.js"
+    },
+    "./card": {
+      "types": "./dist/primitives/card/index.d.ts",
+      "import": "./dist/primitives/card/index.js"
+    },
+    "./container": {
+      "types": "./dist/primitives/container/index.d.ts",
+      "import": "./dist/primitives/container/index.js"
+    },
+    "./icon-button": {
+      "types": "./dist/primitives/icon-button/index.d.ts",
+      "import": "./dist/primitives/icon-button/index.js"
+    },
+    "./input": {
+      "types": "./dist/primitives/input/index.d.ts",
+      "import": "./dist/primitives/input/index.js"
+    },
+    "./select": {
+      "types": "./dist/primitives/select/index.d.ts",
+      "import": "./dist/primitives/select/index.js"
+    },
+    "./skeleton": {
+      "types": "./dist/primitives/skeleton/index.d.ts",
+      "import": "./dist/primitives/skeleton/index.js"
+    },
+    "./spinner": {
+      "types": "./dist/primitives/spinner/index.d.ts",
+      "import": "./dist/primitives/spinner/index.js"
+    },
+    "./visually-hidden": {
+      "types": "./dist/primitives/visually-hidden/index.d.ts",
+      "import": "./dist/primitives/visually-hidden/index.js"
+    }
   },
   "scripts": {
     "build": "node scripts/build-clean.mjs && tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
