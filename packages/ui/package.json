@@ -33,9 +33,29 @@
       "types": "./dist/primitives/card/index.d.ts",
       "import": "./dist/primitives/card/index.js"
     },
+    "./carousel": {
+      "types": "./dist/primitives/carousel/index.d.ts",
+      "import": "./dist/primitives/carousel/index.js"
+    },
+    "./combobox": {
+      "types": "./dist/primitives/combobox/index.d.ts",
+      "import": "./dist/primitives/combobox/index.js"
+    },
     "./container": {
       "types": "./dist/primitives/container/index.d.ts",
       "import": "./dist/primitives/container/index.js"
+    },
+    "./dialog": {
+      "types": "./dist/primitives/dialog/index.d.ts",
+      "import": "./dist/primitives/dialog/index.js"
+    },
+    "./drawer": {
+      "types": "./dist/primitives/drawer/index.d.ts",
+      "import": "./dist/primitives/drawer/index.js"
+    },
+    "./dropdown": {
+      "types": "./dist/primitives/dropdown/index.d.ts",
+      "import": "./dist/primitives/dropdown/index.js"
     },
     "./icon-button": {
       "types": "./dist/primitives/icon-button/index.d.ts",
@@ -56,6 +76,10 @@
     "./spinner": {
       "types": "./dist/primitives/spinner/index.d.ts",
       "import": "./dist/primitives/spinner/index.js"
+    },
+    "./tabs": {
+      "types": "./dist/primitives/tabs/index.d.ts",
+      "import": "./dist/primitives/tabs/index.js"
     },
     "./visually-hidden": {
       "types": "./dist/primitives/visually-hidden/index.d.ts",

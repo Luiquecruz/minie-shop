@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../utils/cn.js';
 import { renderWithProps, type RenderProp } from '../../utils/renderProp.js';
 import { Spinner } from '../spinner/Spinner.js';
@@ -26,6 +26,8 @@ export interface ButtonRenderProps {
  * Props for the `Button` action primitive.
  */
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Optional ref forwarded to the native `<button>` element. */
+  ref?: Ref<HTMLButtonElement>;
   /** Visual variant controlling emphasis and semantic contrast tokens. */
   variant?: ButtonVariant;
   /** Control height, horizontal padding, and font scale. */

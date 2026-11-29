@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { cn } from './cn.js';
 
@@ -21,6 +22,40 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isCssProperties(value: unknown): value is CSSProperties {
   return isRecord(value);
+}
+
+function assignRef(ref: unknown, node: unknown): (() => void) | void {
+  if (typeof ref === 'function') {
+    const cleanup = (ref as (instance: unknown) => unknown)(node);
+    return typeof cleanup === 'function' ? (cleanup as () => void) : undefined;
+  }
+  if (isRecord(ref) && 'current' in ref) {
+    (ref as { current: unknown }).current = node;
+  }
+  return undefined;
+}
+
+function composeRefs(firstRef: unknown, secondRef: unknown): Ref<unknown> | undefined {
+  if (!firstRef && !secondRef) {
+    return undefined;
+  }
+  if (!firstRef) {
+    return secondRef as Ref<unknown>;
+  }
+  if (!secondRef) {
+    return firstRef as Ref<unknown>;
+  }
+  return (node: unknown) => {
+    const cleanupFirst = assignRef(firstRef, node);
+    const cleanupSecond = assignRef(secondRef, node);
+    if (cleanupFirst || cleanupSecond) {
+      return () => {
+        cleanupFirst?.();
+        cleanupSecond?.();
+      };
+    }
+    return undefined;
+  };
 }
 
 function composeEventHandlers(
@@ -52,6 +87,10 @@ export function renderWithProps<TProps extends object>(
   children?: ReactNode,
 ): ReactElement {
   if (typeof render === 'function') {
+    if ('ref' in props) {
+      const { ref: _omittedRef, ...callbackProps } = props as Record<string, unknown>;
+      return render(callbackProps as TProps);
+    }
     return render(props);
   }
 
@@ -76,6 +115,11 @@ export function renderWithProps<TProps extends object>(
       ...(isCssProperties(baseProps.style) ? baseProps.style : {}),
       ...(isCssProperties(elementProps.style) ? elementProps.style : {}),
     };
+  }
+
+  const composedRef = composeRefs(baseProps.ref, elementProps.ref);
+  if (composedRef !== undefined) {
+    mergedProps.ref = composedRef;
   }
 
   for (const key of Object.keys(baseProps)) {

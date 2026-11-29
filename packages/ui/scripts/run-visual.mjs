@@ -12,7 +12,9 @@ const staticIndex = resolve(packageDir, 'storybook-static/index.json');
 const args = process.argv.slice(2);
 const updateSnapshots = args.includes('--update') || args.includes('-u');
 const forceRebuild = args.includes('--rebuild');
-const passthroughArgs = args.filter((arg) => arg !== '--update' && arg !== '-u' && arg !== '--rebuild');
+const passthroughArgs = args.filter(
+  (arg) => arg !== '--' && arg !== '--update' && arg !== '-u' && arg !== '--rebuild',
+);
 
 function runOrExit(command, commandArgs, cwd) {
   const result = spawnSync(command, commandArgs, {

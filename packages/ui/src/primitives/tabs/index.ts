@@ -1,0 +1,15 @@
+export {
+  TabsList,
+  TabsList as List,
+  TabsPanel,
+  TabsPanel as Panel,
+  TabsRoot,
+  TabsRoot as Root,
+  TabsTrigger,
+  TabsTrigger as Trigger,
+  type TabsActivationMode,
+  type TabsListProps,
+  type TabsPanelProps,
+  type TabsRootProps,
+  type TabsTriggerProps,
+} from './Tabs.js';
