@@ -1,4 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Button } from '@minieshop/ui/button';
+import * as Card from '@minieshop/ui/card';
 import { useI18n } from '../../i18n';
 
 export interface ErrorBoundaryFallbackProps {
@@ -70,23 +72,21 @@ class ErrorBoundaryInner extends Component<
 
       return (
         <section
-          className="mx-auto my-16 max-w-xl rounded-2xl border border-border bg-surface p-8 text-center shadow-card-sm"
+          className="mx-auto my-16 max-w-xl"
           role="alert"
           aria-live="assertive"
         >
-          <h2 className="mb-2 text-xl font-bold text-fg-heading">
-            {this.props.defaultTitle}
-          </h2>
-          <p className="mb-5 text-sm text-fg-muted">
-            {this.props.defaultDescription}
-          </p>
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            onClick={this.handleReset}
-          >
-            {this.props.defaultRetryLabel}
-          </button>
+          <Card.Root className="p-8 text-center">
+            <h2 className="mb-2 text-xl font-bold text-fg-heading">
+              {this.props.defaultTitle}
+            </h2>
+            <p className="mb-5 text-sm text-fg-muted">
+              {this.props.defaultDescription}
+            </p>
+            <Button variant="primary" onClick={this.handleReset}>
+              {this.props.defaultRetryLabel}
+            </Button>
+          </Card.Root>
         </section>
       );
     }

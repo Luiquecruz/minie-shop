@@ -46,17 +46,16 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 | **Component** | `ApiDebugFab` | `apps/storefront/src/components/ApiDebugFab/ApiDebugFab.tsx` | Phase 6 (DEV-only, lazy) & Pre-DS |
 | **Component** | `AttributeIcon` | `apps/storefront/src/components/AttributeIcon/AttributeIcon.tsx` | Phase 6 |
 | **Component** | `CartCrossSellSection` | `apps/storefront/src/pages/CartPage/components/CartCrossSellSection.tsx` | Phase 7 (`R05.3`) & Pre-DS |
-| **Component** | `CatalogFilters` | `apps/storefront/src/components/CatalogFilters/CatalogFilters.tsx` | Phase 6 & Pre-DS |
-| **Component** | `Dropdown` | `apps/storefront/src/components/Dropdown/Dropdown.tsx` | Phase 3 & Pre-DS (APG keyboard) |
-| **Component** | `ErrorBoundary` | `apps/storefront/src/components/ErrorBoundary/ErrorBoundary.tsx` | Pre-DS |
-| **Component** | `MiniCart` | `apps/storefront/src/components/MiniCart/MiniCart.tsx` | Phases 5, 6 & Pre-DS (`<dialog>`) |
-| **Component** | `Navbar` | `apps/storefront/src/components/Navbar/Navbar.tsx` | Phases 3–7 & Pre-DS (Theme toggle) |
+| **Component** | `CatalogFilters` | `apps/storefront/src/components/CatalogFilters/CatalogFilters.tsx` | Phase 6 & Phase 8 (`Button`, `Input`, `Badge`) |
+| **Component** | `ErrorBoundary` | `apps/storefront/src/components/ErrorBoundary/ErrorBoundary.tsx` | Pre-DS & Phase 8 (`Card`, `Button`) |
+| **Component** | `MiniCart` | `apps/storefront/src/components/MiniCart/MiniCart.tsx` | Phases 5–6 & Phase 8 (`@minieshop/ui/drawer`) |
+| **Component** | `Navbar` | `apps/storefront/src/components/Navbar/Navbar.tsx` | Phases 3–7 & Phase 8 (`Container`, `Badge`, `IconButton`, `Select`, `Button`) |
 | **Component** | `PdpRecommendationsSection` | `apps/storefront/src/pages/ProductDetailPage/components/PdpRecommendationsSection.tsx` | Phase 7 (`R05.2`) & Pre-DS |
 | **Component** | `PriceBox` | `apps/storefront/src/components/PriceBox/PriceBox.tsx` | Phases 3, 6 & Pre-DS |
-| **Component** | `ProductCard` | `apps/storefront/src/components/ProductCard/ProductCard.tsx` | Phases 3–7 & Pre-DS |
+| **Component** | `ProductCard` | `apps/storefront/src/components/ProductCard/ProductCard.tsx` | Phases 3–7 & Phase 8 (`Badge`, `IconButton`, `Button`) |
 | **Component** | `ProductImage` | `apps/storefront/src/components/ProductImage/ProductImage.tsx` | Phase 6 & Pre-DS |
-| **Component** | `RecommendationCarousel` | `apps/storefront/src/components/RecommendationCarousel/RecommendationCarousel.tsx` | Phase 7 (`R05.4`) & Pre-DS |
-| **Component** | `SearchBar` | `apps/storefront/src/components/SearchBar/SearchBar.tsx` | Phase 7 (`S08.2`) & Pre-DS |
+| **Component** | `RecommendationCarousel` | `apps/storefront/src/components/RecommendationCarousel/RecommendationCarousel.tsx` | Phase 7 (`R05.4`) & Phase 8 (`@minieshop/ui/carousel`, `Skeleton`, `Alert`) |
+| **Component** | `SearchBar` | `apps/storefront/src/components/SearchBar/SearchBar.tsx` | Phase 7 (`S08.2`) & Phase 8 (`@minieshop/ui/combobox`, `Spinner`, `IconButton`) |
 
 ---
 
@@ -111,15 +110,11 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 - **Purpose:** Maps catalog attribute `iconKey` identifiers to crisp inline vector SVGs (`aria-hidden="true"`).
 
 ### `CatalogFilters` (`apps/storefront/src/components/CatalogFilters/CatalogFilters.tsx`)
-- **Purpose:** Responsive sidebar/drawer filter panel rendering category tree, price bounds, in-stock toggle, and disjunctive attribute facets synchronized to URL search parameters.
-
-### `Dropdown` (`apps/storefront/src/components/Dropdown/Dropdown.tsx`)
-- **Purpose:** Generic accessible custom listbox selector (`DropdownProps<T extends string | number = string>`).
-- **Behavior:** Full WAI-ARIA APG keyboard navigation (`ArrowDown`, `ArrowUp`, `Home`, `End`, `Enter`, `Space`, `Escape`), outside pointer dismissal, and trigger focus restoration.
+- **Purpose:** Responsive sidebar/drawer filter panel rendering category tree, price bounds, in-stock toggle, and disjunctive attribute facets synchronized to URL search parameters, adopting `@minieshop/ui/button`, `@minieshop/ui/input`, and `@minieshop/ui/badge`.
 
 ### `Navbar` (`apps/storefront/src/components/Navbar/Navbar.tsx`)
 - **Purpose:** Persistent sticky top navigation bar across all routes.
-- **Dependencies:** `Link`, `useCartBadge`, `useCurrency`, `useTheme`, `useI18n`, `SearchBar`.
+- **Dependencies:** `Link`, `Container`, `Badge`, `IconButton`, `Select`, `Button`, `useCartBadge`, `useCurrency`, `useTheme`, `useI18n`, `SearchBar`.
 - **Behavior:** Displays brand link (`/`), global `SearchBar`, accessible 3-way `System / Light / Dark` inline-SVG theme toggle, independent language (`EN` / `PT-BR`) and currency (`BRL` / `USD` / `EUR`) selectors, and isolated cart badge toggle button.
 
 ### `PriceBox` (`apps/storefront/src/components/PriceBox/PriceBox.tsx`)
@@ -127,23 +122,23 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 
 ### `ProductCard` (`apps/storefront/src/components/ProductCard/ProductCard.tsx`)
 - **Purpose:** Catalog, search, and recommendation card (`ProductCardProps`).
-- **Behavior:** Uses `useCartActions()` (no subscription to full cart state), wraps image link and optimistic favorite toggle without nested interactive elements, displays category/stock badges, highlight chips, `PriceBox`, and `Add to Cart` button.
+- **Behavior:** Uses `useCartActions()` (no subscription to full cart state), wraps image link and optimistic favorite `IconButton` without nested interactive elements, displays category/stock `Badge` pills, highlight chips, `PriceBox`, and `Add to Cart` `Button`.
 
 ### `ProductImage` (`apps/storefront/src/components/ProductImage/ProductImage.tsx`)
 - **Purpose:** Responsive `<picture>`/`<img>` renderer consuming `ImageDTO` (`srcset`, `sizes`, `aspectRatio`, blur placeholder, and inline SVG fallback per `ADR-0005`).
 
 ### `SearchBar` (`apps/storefront/src/components/SearchBar/SearchBar.tsx`)
-- **Purpose:** Persistent global WAI-ARIA APG autocomplete combobox (`useCombobox` + `useSearchSuggestQuery`).
+- **Purpose:** Persistent global WAI-ARIA APG autocomplete combobox (`useCombobox` from `@minieshop/ui/combobox`, `Spinner`, `IconButton`, and `useSearchSuggestQuery`).
 - **Behavior:** Queries `GET /search/suggest` after 200ms debounce (>= 2 trimmed chars, max 8 suggestions + "See all results"), navigates directly via `suggestion.categorySlug` to `/:category/:slug` or to `/search?q=`, and stays synced with `?q=` on `/search`.
 
 ### `RecommendationCarousel` (`apps/storefront/src/components/RecommendationCarousel/RecommendationCarousel.tsx`)
-- **Purpose:** Reusable accessible horizontal product carousel (`R05.4`).
-- **Behavior:** `section` (`aria-labelledby`, `aria-roledescription="carousel"`) with `ul`/`li` slides (`ProductCard`), CSS `scroll-snap-type: x mandatory`, `overscroll-behavior-x: contain`, `prefers-reduced-motion`, Prev/Next focus redirection, zero-CLS skeleton, explicit `showErrorDebug?: boolean` prop, and silent collapse on empty/error.
+- **Purpose:** Reusable accessible horizontal product carousel (`R05.4`) composing `@minieshop/ui/carousel`, `@minieshop/ui/skeleton`, `@minieshop/ui/card`, and `@minieshop/ui/alert`.
+- **Behavior:** Composes `Carousel.Root`/`Header`/`Title`/`Controls`/`Track`/`Slide` (`ProductCard`), CSS `scroll-snap-type: x mandatory`, `overscroll-behavior-x: contain`, `prefers-reduced-motion`, Prev/Next focus redirection, zero-CLS skeleton, explicit `showErrorDebug?: boolean` prop, and silent collapse on empty/error.
 
 ### `PdpRecommendationsSection` & `CartCrossSellSection`
 - `PdpRecommendationsSection`: Keyed by `product.slug`, placed full-width below the 2-column PDP grid, triggers a single `GET /products/:slug/recommendations?types=related,upsell` request once `useInView({ rootMargin: '200px 0px' })` latches (`CLS = 0`).
 - `CartCrossSellSection`: `React.memo` section below the Cart layout reading `useRecentCartProductIds()`, client-filtering cart items (`keepPreviousData`), and invoking `addToCart` + `closeCart` inline without opening `MiniCart`.
 
 ### `MiniCart` (`apps/storefront/src/components/MiniCart/MiniCart.tsx`)
-- **Purpose:** Global right-aligned modal drawer rendered via native `<dialog>.showModal()`.
-- **Behavior:** Renders `null` when closed, traps modal interaction cleanly without duplicating `banner`/`contentinfo` landmarks, locks body scroll, closes on `Escape` or backdrop mousedown, restores trigger focus on close, syncs server repricing via `useCartQuoteSync(isOpen)`, validates stock per item with 300ms debounce, and navigates to `/cart` on **View Full Cart**.
+- **Purpose:** Global right-aligned modal drawer composing `@minieshop/ui/drawer` (`Drawer.Root`, `Header`, `Title`, `Close`, `Body`, `Footer`) plus `Badge`, `Alert`, `Button`, `IconButton`, `Skeleton`, and `Spinner`.
+- **Behavior:** Delegates native `<dialog>.showModal()`, pure-CSS backdrop scroll containment, `Escape` / drag-safe backdrop dismissal, and trigger focus restoration to `@minieshop/ui/drawer`, syncs server repricing via `useCartQuoteSync(isOpen)`, validates stock per item with 300ms debounce, and navigates to `/cart` on **View Full Cart**.

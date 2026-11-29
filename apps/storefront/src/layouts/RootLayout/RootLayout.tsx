@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { Container } from '@minieshop/ui/container';
 import ErrorBoundary from '../../components/ErrorBoundary/ErrorBoundary';
 import Navbar from '../../components/Navbar/Navbar';
 import MiniCart from '../../components/MiniCart/MiniCart';
@@ -34,10 +35,10 @@ export function RootLayout() {
           <Outlet />
         </ErrorBoundary>
       </main>
-      <footer className="mt-auto border-t border-border bg-surface px-4 py-6 text-center sm:px-6 md:py-8">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2 text-sm text-fg-muted">
+      <footer className="mt-auto border-t border-border bg-surface py-6 text-center md:py-8">
+        <Container className="flex flex-col gap-2 text-sm text-fg-muted">
           <p>© {CURRENT_YEAR} Minie Shop</p>
-        </div>
+        </Container>
       </footer>
       <MiniCart />
       {DevChaosFab && (

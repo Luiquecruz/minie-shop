@@ -7,8 +7,8 @@ import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
+import { Dropdown } from '@minieshop/ui/dropdown';
 import { AppRoutes } from '../../App';
-import Dropdown from '../../components/Dropdown/Dropdown';
 import ErrorBoundary from '../../components/ErrorBoundary/ErrorBoundary';
 import { ProductRepositoryProvider } from '../../context/ProductRepositoryProvider';
 import { I18nProvider } from '../../i18n';
@@ -206,7 +206,7 @@ describe('RootLayout Landmarks, Skip Link, ErrorBoundary & WCAG Keyboard Control
     }
 
     const { container } = render(<DropdownHarness />);
-    const trigger = screen.getByRole('button', { name: 'Sort products' });
+    const trigger = screen.getByRole('button', { name: /Sort products/i });
 
     trigger.focus();
     await user.keyboard('{ArrowDown}');

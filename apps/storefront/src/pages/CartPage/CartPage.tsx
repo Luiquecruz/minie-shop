@@ -1,6 +1,10 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { Alert } from '@minieshop/ui/alert';
+import { Button } from '@minieshop/ui/button';
+import * as Card from '@minieshop/ui/card';
+import { Container } from '@minieshop/ui/container';
 import { useCartHasItems, useCartItemIds, useCartPageMeta } from '../../hooks/useCart';
 import { useCartQuoteSync } from '../../hooks/useCartQuoteSync';
 import { useI18n } from '../../i18n';
@@ -44,62 +48,60 @@ export function CartPage() {
   } = useCartQuoteSync(hasItems);
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 lg:py-10">
+    <Container className="py-8 lg:py-10">
       <CartPageTitle />
       <CartHeader />
 
       {!hasItems ? (
-        <section
-          className="flex flex-col items-center gap-3 rounded-3xl border border-border bg-surface px-6 py-16 text-center shadow-card-sm"
-          aria-label={t('cart.emptySectionAria')}
-        >
-          <div
-            className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-chip text-fg-muted"
-            aria-hidden="true"
-          >
-            <svg
-              width="40"
-              height="40"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              viewBox="0 0 24 24"
+        <section aria-label={t('cart.emptySectionAria')}>
+          <Card.Root className="flex flex-col items-center gap-3 rounded-3xl px-6 py-16 text-center">
+            <div
+              className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-chip text-fg-muted"
+              aria-hidden="true"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
-              />
-            </svg>
-          </div>
-          <h2 className="m-0 text-xl font-bold text-fg-heading">
-            {t('cart.emptyTitle')}
-          </h2>
-          <p className="max-w-md text-sm text-fg-muted">{t('cart.emptyDesc')}</p>
-          <Link
-            to="/"
-            className="mt-2 inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white no-underline shadow-card-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            {t('cart.exploreCatalog')}
-          </Link>
+              <svg
+                width="40"
+                height="40"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
+                />
+              </svg>
+            </div>
+            <h2 className="m-0 text-xl font-bold text-fg-heading">
+              {t('cart.emptyTitle')}
+            </h2>
+            <p className="max-w-md text-sm text-fg-muted">{t('cart.emptyDesc')}</p>
+            <Button
+              variant="primary"
+              size="lg"
+              className="mt-2 no-underline"
+              render={<Link to="/" />}
+            >
+              {t('cart.exploreCatalog')}
+            </Button>
+          </Card.Root>
         </section>
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="flex min-w-0 flex-col gap-6">
             {quoteError && (
-              <div
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning-border bg-warning-bg px-4 py-3 text-sm font-medium text-warning"
-                role="alert"
+              <Alert
+                tone="warning"
+                action={
+                  <Button variant="secondary" size="sm" onClick={retryQuote}>
+                    {t('cart.retry')}
+                  </Button>
+                }
               >
-                <span>{quoteError}</span>
-                <button
-                  type="button"
-                  className="cursor-pointer rounded-lg border border-warning-border bg-surface px-3 py-1.5 text-xs font-bold text-warning hover:opacity-90"
-                  onClick={retryQuote}
-                >
-                  {t('cart.retry')}
-                </button>
-              </div>
+                {quoteError}
+              </Alert>
             )}
 
             <section aria-label={t('cart.itemsSectionAria')}>
@@ -135,7 +137,7 @@ export function CartPage() {
         </div>
       )}
       {hasItems && <CartCrossSellSection />}
-    </div>
+    </Container>
   );
 }
 

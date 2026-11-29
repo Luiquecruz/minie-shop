@@ -1,9 +1,10 @@
 import { memo } from 'react';
+import { Skeleton } from '@minieshop/ui/skeleton';
+import { cn } from '@minieshop/ui/tokens';
 import { useCartActions, useCartShippingState } from '../../../hooks/useCart';
 import { useCurrency } from '../../../hooks/useCurrency';
 import { useI18n } from '../../../i18n';
 import type { ShippingMethodId } from '../../../types';
-import { cn } from '@minieshop/ui/tokens';
 
 export interface CartShippingSelectorProps {
   isPriceLoading?: boolean;
@@ -113,9 +114,11 @@ export const CartShippingSelector = memo(function CartShippingSelector({
                 )}
               >
                 {isPriceLoading && option.basePriceCents > 0 ? (
-                  <span
-                    className="skeleton-shimmer inline-block h-4 w-16 rounded-md"
+                  <Skeleton
+                    variant="text"
+                    aria-hidden={false}
                     aria-label={t('cart.updatingShippingPrice')}
+                    className="inline-block h-4 w-16"
                   />
                 ) : hasCurrencyMismatch &&
                   option.basePriceCents > 0 &&

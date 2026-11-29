@@ -1,5 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Alert } from '@minieshop/ui/alert';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
+import * as Drawer from '@minieshop/ui/drawer';
+import { IconButton } from '@minieshop/ui/icon-button';
+import { Skeleton } from '@minieshop/ui/skeleton';
+import { Spinner } from '@minieshop/ui/spinner';
 import type { CartItem as CartItemType } from '../../types';
 import { useCart } from '../../hooks/useCart';
 import { useCartQuoteSync } from '../../hooks/useCartQuoteSync';
@@ -137,9 +144,10 @@ function CartItem({
           <span className="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">
             {item.categorySlug}
           </span>
-          <button
-            type="button"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-danger-bg hover:text-danger focus-visible:outline-2 focus-visible:outline-brand"
+          <IconButton
+            variant="ghost"
+            size="sm"
+            className="min-h-7 min-w-7 rounded-lg p-1 text-fg-muted hover:bg-danger-bg hover:text-danger-fg"
             onClick={() => onRemove(item.id)}
             aria-label={t('miniCart.removeItemAria', { name: item.name })}
           >
@@ -158,7 +166,7 @@ function CartItem({
                 d="M6 18L18 6M6 6l12 12"
               />
             </svg>
-          </button>
+          </IconButton>
         </div>
 
         <Link
@@ -171,9 +179,11 @@ function CartItem({
 
         <div className="flex flex-wrap items-baseline gap-2" aria-busy={isPriceLoading}>
           {isPriceLoading ? (
-            <span
-              className="skeleton-shimmer inline-block h-4 w-20 rounded-md"
+            <Skeleton
+              variant="text"
+              aria-hidden={false}
               aria-label={t('miniCart.updatingItemPrice')}
+              className="inline-block h-4 w-20"
             />
           ) : (
             <>
@@ -192,27 +202,9 @@ function CartItem({
         </div>
 
         {activeWarning && (
-          <div
-            className="flex items-center gap-1.5 rounded-lg border border-warning-border bg-warning-bg px-2.5 py-1.5 text-xs font-medium text-warning"
-            role="alert"
-          >
-            <svg
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
-              />
-            </svg>
-            <span>{activeWarning}</span>
-          </div>
+          <Alert tone="warning" className="px-2.5 py-1.5 text-xs">
+            {activeWarning}
+          </Alert>
         )}
 
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -281,32 +273,11 @@ function CartItem({
           </span>
 
           {isValidating && (
-            <span
-              className="inline-flex items-center text-brand"
-              aria-label={t('cart.validatingStockEllipsis')}
-            >
-              <svg
-                className="h-3.5 w-3.5 animate-spin"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  opacity="0.3"
-                />
-                <path
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                />
-              </svg>
-            </span>
+            <Spinner
+              size="sm"
+              label={t('cart.validatingStockEllipsis')}
+              className="text-brand"
+            />
           )}
         </div>
       </div>
@@ -336,58 +307,14 @@ export function MiniCart() {
     isItemPriceLoading,
   } = useCartQuoteSync(isOpen);
   const navigate = useNavigate();
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const [feedbackNotice, setFeedbackNotice] = useState('');
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!isOpen || !dialog) {
-      return;
+    if (isOpen) {
+      closeBtnRef.current?.focus();
     }
-
-    previouslyFocusedRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
-    if (!dialog.open && typeof dialog.showModal === 'function') {
-      dialog.showModal();
-    }
-
-    closeBtnRef.current?.focus();
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeCart();
-      }
-    };
-    const handleBackdropMouseDown = (e: MouseEvent): void => {
-      if (e.target === dialog) {
-        closeCart();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    dialog.addEventListener('mousedown', handleBackdropMouseDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      dialog.removeEventListener('mousedown', handleBackdropMouseDown);
-      document.body.style.overflow = '';
-      if (dialog.open && typeof dialog.close === 'function') {
-        dialog.close();
-      }
-      const previous = previouslyFocusedRef.current;
-      if (previous && previous.isConnected) {
-        previous.focus();
-      }
-      previouslyFocusedRef.current = null;
-    };
-  }, [isOpen, closeCart]);
+  }, [isOpen]);
 
   const handleCheckout = (): void => {
     setFeedbackNotice(t('miniCart.checkoutNotice'));
@@ -399,194 +326,165 @@ export function MiniCart() {
     navigate('/cart');
   };
 
-  if (!isOpen) return null;
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="mini-cart-dialog minicart--open fixed inset-0 z-[var(--z-drawer)] m-0 h-dvh max-h-dvh w-screen max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit open:flex open:justify-end"
-      aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        closeCart();
+    <Drawer.Root
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          closeCart();
+        }
       }}
+      side="right"
+      size="md"
+      dialogClassName="mini-cart-dialog minicart--open"
     >
-      <div className="relative flex h-full w-full max-w-[440px] flex-col overflow-hidden border-l border-border bg-surface shadow-card-lg animate-slide-in-right">
-        <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-5">
-          <div className="flex items-center gap-2.5">
-            <h2
-              id={titleId}
-              className="m-0 text-xl font-extrabold tracking-tight text-fg-heading"
+      <Drawer.Header>
+        <div className="flex items-center gap-2.5">
+          <Drawer.Title>{t('miniCart.title')}</Drawer.Title>
+          <Badge tone="brand" size="sm" className="min-w-6 justify-center font-bold">
+            {cartCount}
+          </Badge>
+        </div>
+
+        <Drawer.Close ref={closeBtnRef} aria-label={t('miniCart.closeAria')} />
+      </Drawer.Header>
+
+      {feedbackNotice && (
+        <Alert
+          tone="info"
+          role="status"
+          className="rounded-none border-x-0 border-t-0 px-5 py-2.5 text-xs"
+        >
+          {feedbackNotice}
+        </Alert>
+      )}
+
+      {quoteError && (
+        <Alert
+          tone="warning"
+          className="rounded-none border-x-0 border-t-0 px-5 py-3 text-xs"
+          action={
+            <Button variant="secondary" size="sm" onClick={retryQuote}>
+              {t('cart.retry')}
+            </Button>
+          }
+        >
+          {quoteError}
+        </Alert>
+      )}
+
+      <Drawer.Body className="p-5">
+        {items.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center">
+            <h3 className="m-0 text-lg font-bold text-fg-heading">
+              {t('miniCart.emptyTitle')}
+            </h3>
+            <p className="max-w-xs text-sm text-fg-muted">
+              {t('miniCart.emptyDesc')}
+            </p>
+            <Button variant="primary" className="mt-2" onClick={closeCart}>
+              {t('miniCart.exploreCatalog')}
+            </Button>
+          </div>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {items.map((item) => (
+              <CartItem
+                key={item.id}
+                item={item}
+                onUpdateQuantity={updateQuantity}
+                onRemove={removeFromCart}
+                warning={stockWarnings[item.id]}
+                isPriceLoading={isItemPriceLoading(item.price.currency)}
+              />
+            ))}
+          </ul>
+        )}
+      </Drawer.Body>
+
+      {items.length > 0 && (
+        <Drawer.Footer className="bg-surface">
+          <div className="mb-4 flex flex-col gap-2" aria-busy={isTotalsLoading}>
+            <span
+              className="sr-only"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
             >
-              {t('miniCart.title')}
-            </h2>
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-brand-border bg-brand-subtle px-1.5 text-xs font-bold text-brand">
-              {cartCount}
+              {isTotalsLoading
+                ? t('miniCart.liveUpdatingTotals', {
+                    currency: currentCurrency,
+                  })
+                : quoteError || hasCurrencyMismatch
+                  ? ''
+                  : t('miniCart.liveSubtotalUpdated', {
+                      currency: currentCurrency,
+                      amount: formatPrice(subtotal, currentCurrency),
+                    })}
+            </span>
+            <div className="flex items-center justify-between text-sm text-fg">
+              <span>{t('miniCart.subtotal')}</span>
+              <span className="font-semibold tabular-nums text-fg-heading">
+                {isTotalsLoading ? (
+                  <Skeleton
+                    variant="text"
+                    aria-hidden={false}
+                    aria-label={t('miniCart.updatingSubtotal')}
+                    className="inline-block h-4 w-20"
+                  />
+                ) : hasCurrencyMismatch ? (
+                  <span aria-label={t('miniCart.updatingSubtotal')}>—</span>
+                ) : (
+                  formatPrice(subtotal, currentCurrency)
+                )}
+              </span>
+            </div>
+            <div className="flex items-center justify-between border-t border-border-subtle pt-2">
+              <span className="text-base font-bold text-fg-heading">
+                {t('miniCart.total')}
+              </span>
+              <span className="text-lg font-extrabold tabular-nums text-fg-heading">
+                {isTotalsLoading ? (
+                  <Skeleton
+                    variant="text"
+                    aria-hidden={false}
+                    aria-label={t('miniCart.updatingTotal')}
+                    className="inline-block h-5 w-24"
+                  />
+                ) : hasCurrencyMismatch ? (
+                  <span aria-label={t('miniCart.updatingTotal')}>—</span>
+                ) : (
+                  formatPrice(subtotal, currentCurrency)
+                )}
+              </span>
+            </div>
+            <span className="text-xs text-fg-muted">
+              {t('miniCart.taxNote')}
             </span>
           </div>
 
-          <button
-            ref={closeBtnRef}
-            type="button"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-subtle text-fg-muted transition-colors hover:bg-surface-chip hover:text-fg-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            onClick={closeCart}
-            aria-label={t('miniCart.closeAria')}
-          >
-            <svg
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
+          <div className="flex flex-col gap-2.5">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={handleCheckout}
+              disabled={isTotalsLoading || hasCurrencyMismatch || quoteError !== null}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
+              {t('miniCart.proceedToCheckout')}
+            </Button>
 
-        {feedbackNotice && (
-          <div
-            className="flex items-center gap-2 border-b border-brand-border bg-brand-subtle px-5 py-2.5 text-xs font-semibold text-brand"
-            role="status"
-          >
-            <span>{feedbackNotice}</span>
-          </div>
-        )}
-
-        {quoteError && (
-          <div
-            className="flex items-center justify-between gap-3 border-b border-warning-border bg-warning-bg px-5 py-3 text-xs font-medium text-warning"
-            role="alert"
-          >
-            <span>{quoteError}</span>
-            <button
-              type="button"
-              className="shrink-0 cursor-pointer rounded-lg border border-warning-border bg-surface px-2.5 py-1 text-xs font-semibold text-warning hover:opacity-90"
-              onClick={retryQuote}
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={handleViewCart}
             >
-              {t('cart.retry')}
-            </button>
+              {t('miniCart.viewFullCart')}
+            </Button>
           </div>
-        )}
-
-        <div className="flex-1 overflow-y-auto p-5">
-          {items.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center">
-              <h3 className="m-0 text-lg font-bold text-fg-heading">
-                {t('miniCart.emptyTitle')}
-              </h3>
-              <p className="max-w-xs text-sm text-fg-muted">
-                {t('miniCart.emptyDesc')}
-              </p>
-              <button
-                type="button"
-                className="mt-2 inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-card-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                onClick={closeCart}
-              >
-                {t('miniCart.exploreCatalog')}
-              </button>
-            </div>
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {items.map((item) => (
-                <CartItem
-                  key={item.id}
-                  item={item}
-                  onUpdateQuantity={updateQuantity}
-                  onRemove={removeFromCart}
-                  warning={stockWarnings[item.id]}
-                  isPriceLoading={isItemPriceLoading(item.price.currency)}
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {items.length > 0 && (
-          <div className="shrink-0 border-t border-border bg-surface px-6 py-5">
-            <div className="mb-4 flex flex-col gap-2" aria-busy={isTotalsLoading}>
-              <span
-                className="sr-only"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-              >
-                {isTotalsLoading
-                  ? t('miniCart.liveUpdatingTotals', {
-                      currency: currentCurrency,
-                    })
-                  : quoteError || hasCurrencyMismatch
-                    ? ''
-                    : t('miniCart.liveSubtotalUpdated', {
-                        currency: currentCurrency,
-                        amount: formatPrice(subtotal, currentCurrency),
-                      })}
-              </span>
-              <div className="flex items-center justify-between text-sm text-fg">
-                <span>{t('miniCart.subtotal')}</span>
-                <span className="font-semibold tabular-nums text-fg-heading">
-                  {isTotalsLoading ? (
-                    <span
-                      className="skeleton-shimmer inline-block h-4 w-20 rounded-md"
-                      aria-label={t('miniCart.updatingSubtotal')}
-                    />
-                  ) : hasCurrencyMismatch ? (
-                    <span aria-label={t('miniCart.updatingSubtotal')}>—</span>
-                  ) : (
-                    formatPrice(subtotal, currentCurrency)
-                  )}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t border-border-subtle pt-2">
-                <span className="text-base font-bold text-fg-heading">
-                  {t('miniCart.total')}
-                </span>
-                <span className="text-lg font-extrabold tabular-nums text-fg-heading">
-                  {isTotalsLoading ? (
-                    <span
-                      className="skeleton-shimmer inline-block h-5 w-24 rounded-md"
-                      aria-label={t('miniCart.updatingTotal')}
-                    />
-                  ) : hasCurrencyMismatch ? (
-                    <span aria-label={t('miniCart.updatingTotal')}>—</span>
-                  ) : (
-                    formatPrice(subtotal, currentCurrency)
-                  )}
-                </span>
-              </div>
-              <span className="text-xs text-fg-muted">
-                {t('miniCart.taxNote')}
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                className="inline-flex w-full cursor-pointer items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-card-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
-                onClick={handleCheckout}
-                disabled={isTotalsLoading || hasCurrencyMismatch || quoteError !== null}
-              >
-                <span>{t('miniCart.proceedToCheckout')}</span>
-              </button>
-
-              <button
-                type="button"
-                className="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-subtle px-4 py-2.5 text-sm font-semibold text-fg-heading transition-colors hover:bg-surface-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                onClick={handleViewCart}
-              >
-                <span>{t('miniCart.viewFullCart')}</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </dialog>
+        </Drawer.Footer>
+      )}
+    </Drawer.Root>
   );
 }
 

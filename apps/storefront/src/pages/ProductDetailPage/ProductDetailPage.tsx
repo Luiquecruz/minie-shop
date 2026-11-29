@@ -1,12 +1,19 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { Alert } from '@minieshop/ui/alert';
+import { Badge } from '@minieshop/ui/badge';
+import { Button } from '@minieshop/ui/button';
+import * as Card from '@minieshop/ui/card';
+import { Container } from '@minieshop/ui/container';
+import { Skeleton } from '@minieshop/ui/skeleton';
+import * as Tabs from '@minieshop/ui/tabs';
+import { cn } from '@minieshop/ui/tokens';
 import { isNotFoundError } from '../../domain/errors';
 import { useCartActions } from '../../hooks/useCart';
 import { useFavorites } from '../../hooks/useFavorites';
 import { useProductQuery } from '../../hooks/useProducts';
 import { useI18n } from '../../i18n';
-import { cn } from '@minieshop/ui/tokens';
 import AttributeIcon from '../../components/AttributeIcon/AttributeIcon';
 import PriceBox from '../../components/PriceBox/PriceBox';
 import ProductImage from '../../components/ProductImage/ProductImage';
@@ -23,7 +30,6 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const { addToCart } = useCartActions();
   const { t } = useI18n();
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const {
     isFavorite,
     toggleFavorite,
@@ -71,20 +77,20 @@ export function ProductDetailPage() {
 
   if (productQuery.isPending) {
     return (
-      <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 lg:py-10">
+      <Container className="py-8 lg:py-10">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
           <div className="flex flex-col gap-4">
-            <div className="skeleton-shimmer aspect-[4/3] w-full rounded-2xl" />
-            <div className="skeleton-shimmer h-40 w-full rounded-2xl" />
+            <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
           </div>
           <div className="flex flex-col gap-4">
-            <div className="skeleton-shimmer h-5 w-1/3 rounded-lg" />
-            <div className="skeleton-shimmer h-10 w-4/5 rounded-lg" />
-            <div className="skeleton-shimmer h-8 w-1/2 rounded-lg" />
-            <div className="skeleton-shimmer h-28 w-full rounded-2xl" />
+            <Skeleton variant="text" className="h-5 w-1/3" />
+            <Skeleton variant="text" className="h-10 w-4/5" />
+            <Skeleton variant="text" className="h-8 w-1/2" />
+            <Skeleton className="h-28 w-full rounded-2xl" />
           </div>
         </div>
-      </div>
+      </Container>
     );
   }
 
@@ -101,15 +107,15 @@ export function ProductDetailPage() {
         : t('pdp.errorFallback');
 
     return (
-      <div
-        className="mx-auto flex min-h-[55vh] w-full max-w-[1280px] items-center justify-center px-4 py-12 sm:px-6"
+      <Container
+        className="flex min-h-[55vh] items-center justify-center py-12"
         role="alert"
       >
         <Helmet>
           <title>{`${t('pdp.errorTitle')} | Minie Shop`}</title>
           <meta name="description" content={t('pdp.errorFallback')} />
         </Helmet>
-        <div className="flex max-w-md flex-col items-center gap-4 rounded-2xl border border-danger-border bg-surface p-8 text-center shadow-card-sm">
+        <Card.Root className="flex max-w-md flex-col items-center gap-4 border-danger-border p-8 text-center">
           <div className="text-danger">
             <svg
               width="48"
@@ -132,26 +138,22 @@ export function ProductDetailPage() {
           </h2>
           <p className="text-sm text-fg-muted">{errorMessage}</p>
           <div className="flex flex-wrap justify-center gap-3 pt-1">
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-card-sm transition-colors hover:bg-brand-hover disabled:opacity-50"
+            <Button
+              variant="primary"
               onClick={() => {
                 void productQuery.refetch();
               }}
-              disabled={productQuery.isFetching}
+              loading={productQuery.isFetching}
+              loadingLabel={t('plp.retrying')}
             >
               {productQuery.isFetching ? t('plp.retrying') : t('plp.retry')}
-            </button>
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-subtle px-5 py-2.5 text-sm font-semibold text-fg-heading transition-colors hover:bg-surface-chip"
-              onClick={() => navigate('/')}
-            >
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/')}>
               {t('pdp.backToCatalog')}
-            </button>
+            </Button>
           </div>
-        </div>
-      </div>
+        </Card.Root>
+      </Container>
     );
   }
 
@@ -189,36 +191,6 @@ export function ProductDetailPage() {
     setTimeout(() => setAddedNotice(''), 3000);
   };
 
-  const tabs: { id: DetailTab; label: string }[] = [
-    { id: 'description', label: t('pdp.tabDescription') },
-    { id: 'specs', label: t('pdp.tabSpecs') },
-  ];
-
-  const handleTabKeyDown = (
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ): void => {
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight') {
-      nextIndex = (index + 1) % tabs.length;
-    } else if (event.key === 'ArrowLeft') {
-      nextIndex = (index - 1 + tabs.length) % tabs.length;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = tabs.length - 1;
-    }
-
-    if (nextIndex !== null) {
-      event.preventDefault();
-      const nextTab = tabs[nextIndex];
-      if (nextTab) {
-        setTabSelection({ productSlug: slug, tab: nextTab.id });
-        tabRefs.current[nextIndex]?.focus();
-      }
-    }
-  };
-
   return (
     <div className="pb-28">
       <Helmet>
@@ -233,54 +205,26 @@ export function ProductDetailPage() {
 
       {/* Floating alert notifications */}
       {addedNotice && (
-        <div
-          className="fixed right-6 top-20 z-[var(--z-toast)] flex max-w-md items-center gap-2.5 rounded-xl border border-success-border bg-surface px-4 py-3 text-sm font-semibold text-success shadow-card-lg animate-fade-in"
+        <Alert
+          tone="success"
           role="alert"
+          className="fixed right-6 top-20 z-[var(--z-toast)] max-w-md bg-surface shadow-card-lg animate-fade-in"
         >
-          <svg
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M4.5 12.75l6 6 9-13.5"
-            />
-          </svg>
-          <span>{addedNotice}</span>
-        </div>
+          {addedNotice}
+        </Alert>
       )}
 
       {favoriteError && (
-        <div
-          className="fixed right-6 top-20 z-[var(--z-toast)] flex max-w-md items-center gap-2.5 rounded-xl border border-danger-border bg-surface px-4 py-3 text-sm font-semibold text-danger shadow-card-lg animate-fade-in"
+        <Alert
+          tone="danger"
           role="alert"
+          className="fixed right-6 top-20 z-[var(--z-toast)] max-w-md bg-surface shadow-card-lg animate-fade-in"
         >
-          <svg
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
-            />
-          </svg>
-          <span>{favoriteError.message}</span>
-        </div>
+          {favoriteError.message}
+        </Alert>
       )}
 
-      <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:py-8">
+      <Container className="py-6 lg:py-8">
         {/* API Breadcrumbs */}
         <nav
           className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-fg-muted sm:text-sm"
@@ -378,16 +322,16 @@ export function ProductDetailPage() {
           >
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center rounded-full border border-brand-border bg-brand-subtle px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand">
+                <Badge tone="brand" className="px-3 py-1 font-bold uppercase tracking-wider">
                   {category.name}
-                </span>
-                <button
-                  type="button"
+                </Badge>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   className={cn(
-                    'inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
                     favorited
-                      ? 'border-danger-border bg-danger-bg text-danger'
-                      : 'border-border bg-surface text-fg-heading hover:border-danger-border hover:text-danger',
+                      ? 'border-danger-border bg-danger-bg text-danger-fg hover:bg-danger-bg'
+                      : 'hover:border-danger-border hover:text-danger-fg',
                   )}
                   onClick={() => toggleFavorite(id)}
                   aria-pressed={favorited}
@@ -413,7 +357,7 @@ export function ProductDetailPage() {
                     />
                   </svg>
                   <span>{favorited ? t('pdp.saved') : t('pdp.save')}</span>
-                </button>
+                </Button>
               </div>
 
               <h1 className="pdp-info__title m-0 text-2xl font-extrabold leading-tight tracking-tight text-fg-heading sm:text-3xl">
@@ -422,22 +366,24 @@ export function ProductDetailPage() {
 
               <div>
                 {inStock ? (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-success-border bg-success-bg px-3 py-1 text-xs font-bold text-success">
+                  <Badge tone="success" className="gap-2 px-3 py-1 font-bold">
                     <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
                     {t('pdp.inStock')}
-                  </span>
+                  </Badge>
                 ) : (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-danger-border bg-danger-bg px-3 py-1 text-xs font-bold text-danger">
+                  <Badge tone="danger" className="gap-2 px-3 py-1 font-bold">
                     <span className="h-2 w-2 rounded-full bg-danger" aria-hidden="true" />
                     {t('pdp.outOfStock')}
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-surface p-5 shadow-card-sm">
-              <PriceBox price={price} size="lg" />
-            </div>
+            <Card.Root>
+              <Card.Body>
+                <PriceBox price={price} size="lg" />
+              </Card.Body>
+            </Card.Root>
 
             <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-border bg-surface-subtle p-4 sm:grid-cols-3">
               <div className="flex items-center gap-2 text-xs font-medium text-fg">
@@ -500,9 +446,9 @@ export function ProductDetailPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-bold text-fg-heading shadow-card-sm transition-colors hover:border-brand-border hover:bg-surface-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+              <Button
+                variant="secondary"
+                size="lg"
                 onClick={handleAddToCart}
                 disabled={!inStock}
               >
@@ -522,10 +468,10 @@ export function ProductDetailPage() {
                   />
                 </svg>
                 {t('pdp.addToCart')}
-              </button>
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white shadow-card-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
                 onClick={handleBuyNow}
                 disabled={!inStock}
               >
@@ -545,53 +491,33 @@ export function ProductDetailPage() {
                   />
                 </svg>
                 {t('pdp.buyNow')}
-              </button>
+              </Button>
             </div>
 
             {/* Content Tabs */}
-            <div className="rounded-2xl border border-border bg-surface shadow-card-sm">
-              <div
-                className="flex border-b border-border px-2 pt-2"
-                role="tablist"
-                aria-label={t('pdp.tabsAria')}
+            <Card.Root>
+              <Tabs.Root
+                value={activeTab}
+                onValueChange={(nextValue) => {
+                  if (nextValue === 'description' || nextValue === 'specs') {
+                    setTabSelection({ productSlug: slug, tab: nextValue });
+                  }
+                }}
               >
-                {tabs.map((tab, index) => (
-                  <button
-                    key={tab.id}
-                    ref={(el) => {
-                      tabRefs.current[index] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`tab-${tab.id}`}
-                    aria-controls={`panel-${tab.id}`}
-                    aria-selected={activeTab === tab.id}
-                    tabIndex={activeTab === tab.id ? 0 : -1}
-                    className={cn(
-                      'relative -mb-px cursor-pointer border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
-                      activeTab === tab.id
-                        ? 'border-brand text-brand'
-                        : 'border-transparent text-fg-muted hover:text-fg-heading',
-                    )}
-                    onClick={() =>
-                      setTabSelection({ productSlug: slug, tab: tab.id })
-                    }
-                    onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+                <Tabs.List
+                  className="flex w-full px-2 pt-2"
+                  aria-label={t('pdp.tabsAria')}
+                >
+                  <Tabs.Trigger value="description">
+                    {t('pdp.tabDescription')}
+                  </Tabs.Trigger>
+                  <Tabs.Trigger value="specs">
+                    {t('pdp.tabSpecs')}
+                  </Tabs.Trigger>
+                </Tabs.List>
 
-              <div className="p-5">
-                {activeTab === 'description' && (
-                  <div
-                    id="panel-description"
-                    role="tabpanel"
-                    aria-labelledby="tab-description"
-                    tabIndex={0}
-                    className="flex flex-col gap-5 focus-visible:outline-2 focus-visible:outline-brand"
-                  >
+                <div className="p-5">
+                  <Tabs.Panel value="description" className="flex flex-col gap-5 pt-0">
                     <p className="text-sm leading-relaxed text-fg">{description}</p>
                     {attributes.length > 0 && (
                       <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -611,17 +537,9 @@ export function ProductDetailPage() {
                         ))}
                       </dl>
                     )}
-                  </div>
-                )}
+                  </Tabs.Panel>
 
-                {activeTab === 'specs' && (
-                  <div
-                    id="panel-specs"
-                    role="tabpanel"
-                    aria-labelledby="tab-specs"
-                    tabIndex={0}
-                    className="focus-visible:outline-2 focus-visible:outline-brand"
-                  >
+                  <Tabs.Panel value="specs" className="pt-0">
                     {attributes.length > 0 ? (
                       <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         {attributes.map((attr) => (
@@ -642,23 +560,23 @@ export function ProductDetailPage() {
                     ) : (
                       <p className="text-sm text-fg-muted">{t('pdp.noSpecs')}</p>
                     )}
-                  </div>
-                )}
-              </div>
-            </div>
+                  </Tabs.Panel>
+                </div>
+              </Tabs.Root>
+            </Card.Root>
           </section>
         </div>
 
         {/* Full-width recommendation carousels cleanly below the 2-column PDP grid */}
         <PdpRecommendationsSection key={product.slug} slug={product.slug} />
-      </div>
+      </Container>
 
       {/* Floating Bottom Action Bar */}
       <aside
         className="pdp-floating-bar fixed inset-x-0 bottom-0 z-[var(--z-floating-bar)] border-t border-border bg-surface-nav shadow-floating backdrop-blur-md"
         aria-label={t('pdp.floatingBarAria')}
       >
-        <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <Container className="flex items-center justify-between gap-4 py-3">
           <div className="hidden min-w-0 items-center gap-3 md:flex">
             <ProductImage
               image={primaryImage}
@@ -686,26 +604,28 @@ export function ProductDetailPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
-            <button
-              type="button"
-              className="pdp-btn--secondary inline-flex cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-xs font-bold text-fg-heading transition-colors hover:bg-surface-chip disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="pdp-btn--secondary sm:min-h-10 sm:px-4 sm:text-sm"
               onClick={handleAddToCart}
               disabled={!inStock}
               aria-label={t('card.addToCartAria', { name })}
             >
-              <span>{t('pdp.addToCart')}</span>
-            </button>
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white shadow-card-sm transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+              {t('pdp.addToCart')}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              className="sm:min-h-10 sm:px-4 sm:text-sm"
               onClick={handleBuyNow}
               disabled={!inStock}
               aria-label={t('pdp.buyNowAria', { name })}
             >
-              <span>{t('pdp.buyNow')}</span>
-            </button>
+              {t('pdp.buyNow')}
+            </Button>
           </div>
-        </div>
+        </Container>
       </aside>
     </div>
   );
