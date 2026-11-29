@@ -1,10 +1,19 @@
 # Custom Hooks Inventory (Incremental)
 
-Tracks all custom React hooks under `apps/storefront/src/hooks/` (plus `useI18n` in `apps/storefront/src/i18n/`).
+Tracks all custom React hooks under `apps/storefront/src/hooks/` (plus `useI18n` in `apps/storefront/src/i18n/`) and shared Design System APG hooks under `packages/ui/src/hooks/` (`@minieshop/ui`).
 
 ---
 
-## Summary Table
+## Design System Hooks (`packages/ui/src/hooks/`)
+
+| Hook | Export Path | Primary Responsibility | Dependencies |
+| :--- | :--- | :--- | :--- |
+| `useCombobox` | `@minieshop/ui/combobox`, `@minieshop/ui` | Promoted headless WAI-ARIA APG Editable Combobox with List Autocomplete (`ADR-0020`, `ADR-0025`): `aria-activedescendant`, `Arrow*`/`Home`/`End`/`Enter`/`Escape`, IME `isComposing` guard, outside pointerdown/blur dismiss, and `scrollIntoView({ block: 'nearest' })` (`"use client"`) | React `useState`, `useRef`, `useId`, `useEffect`, `useCallback` |
+| `useNativeModalDialog` | Internal (`packages/ui/src/hooks/useNativeModalDialog.ts`) | Coordinates native `<dialog>.showModal()`, `Escape` (`cancel` + `keydown`), drag-safe outside backdrop light dismiss, and trigger focus restoration for `Dialog` & `Drawer` (`"use client"`) | React `useRef`, `useEffect`, `useCallback` |
+
+---
+
+## Storefront Summary Table
 
 | Hook | Path | Primary Responsibility | Dependencies |
 | :--- | :--- | :--- | :--- |

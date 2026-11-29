@@ -32,15 +32,44 @@ const SERVER_SAFE_MODULES = [
   'dist/primitives/visually-hidden/VisuallyHidden.js',
 ];
 
+const CLIENT_ONLY_MODULES = [
+  'dist/hooks/useCombobox.js',
+  'dist/hooks/useNativeModalDialog.js',
+  'dist/primitives/carousel/Carousel.js',
+  'dist/primitives/combobox/Combobox.js',
+  'dist/primitives/dialog/Dialog.js',
+  'dist/primitives/drawer/Drawer.js',
+  'dist/primitives/dropdown/Dropdown.js',
+  'dist/primitives/tabs/Tabs.js',
+];
+
+function startsWithUseClient(source) {
+  const firstLine = source.trimStart().split('\n')[0]?.trim() ?? '';
+  return firstLine === '"use client";' || firstLine === "'use client';";
+}
+
 for (const relPath of SERVER_SAFE_MODULES) {
   const fullPath = resolve(packageDir, relPath);
   if (!existsSync(fullPath)) {
     throw new Error(`Expected compiled module ${relPath} to exist after tsc build.`);
   }
-  const contents = readFileSync(fullPath, 'utf8').trimStart();
-  if (contents.startsWith('"use client"') || contents.startsWith("'use client'")) {
+  const contents = readFileSync(fullPath, 'utf8');
+  if (startsWithUseClient(contents)) {
     throw new Error(
       `RSC contract violation: Server-safe module ${relPath} must never emit a top-level "use client" directive.`,
+    );
+  }
+}
+
+for (const relPath of CLIENT_ONLY_MODULES) {
+  const fullPath = resolve(packageDir, relPath);
+  if (!existsSync(fullPath)) {
+    throw new Error(`Expected compiled client module ${relPath} to exist after tsc build.`);
+  }
+  const contents = readFileSync(fullPath, 'utf8');
+  if (!startsWithUseClient(contents)) {
+    throw new Error(
+      `RSC contract violation: Interactive client module ${relPath} must preserve a line-1 "use client" directive in dist/.`,
     );
   }
 }

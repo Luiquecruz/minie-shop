@@ -1,6 +1,6 @@
 # SDD-0006: Phase 8 — Design System (`@minieshop/ui`, Storybook 10 + MCP, Testing Pyramid & Publishing)
 
-- **Status:** In Progress (Slices 1–3 Implemented)
+- **Status:** In Progress (Slices 1–4 Implemented)
 - **Phase:** Phase 8 — Design System (Protagonist Milestone)
 - **Author:** Architecture & Engineering
 - **Date:** 2026-11-28
@@ -275,7 +275,7 @@ packages/ui/
 - [x] `packages/ui` exists with unbundled ESM `tsc` (`7.0.2`) build, subpath `exports`, `files: ["dist"]`, `sideEffects: ["**/*.css"]`, and `publint --strict` passing.
 - [x] `@minieshop/ui/tokens` exports 2-tier CSS-first `light-dark()` tokens + `cn()` with zero React imports; `apps/storefront` consumes them with zero token duplication.
 - [x] Storybook 10 runs cleanly inside `packages/ui` with `addon-docs`, `addon-a11y`, `addon-vitest`, `addon-mcp` (verified local `/mcp` + `componentsManifest` returning every primitive's props/JSDoc), and Light/Dark `data-theme` toolbar switching.
-- [ ] All Slice 3 (core) and Slice 4 (interactive APG) primitives ship with RSC-safe exports, explicit `render` prop where polymorphic, Light/Dark stories, real-browser Chromium keyboard + `addon-a11y` tests (0 violations), and Linux-container visual regression snapshots.
+- [x] All Slice 3 (core) and Slice 4 (interactive APG) primitives ship with RSC-safe exports, explicit `render` prop where polymorphic, Light/Dark stories, real-browser Chromium keyboard + `addon-a11y` tests (0 violations), and Linux-container visual regression snapshots.
 - [ ] `apps/storefront` adopts `@minieshop/ui` primitives across all pages/components while preserving domain composites, frozen `cartSlice`, 100% passing unit/a11y tests, and 10/10 Playwright `metrics` scenarios (`CLS = 0`, bundle split intact).
 - [ ] Changesets + `CHANGELOG.md` + CI pipeline (`.github/workflows/ui.yml`) configured and verified (`pnpm audit --audit-level=high`: 0 vulnerabilities).
 - [ ] `ADR-0025` and `ADR-0026` authored; `AGENTS.md`, `docs/design-patterns.md`, `docs/components.md`, `docs/hooks.md`, `docs/architecture.md`, and `docs/sdd/README.md` updated.

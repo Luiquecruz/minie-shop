@@ -20,6 +20,17 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 | `Spinner` | `@minieshop/ui/spinner` | Server-safe | Accessible inline SVG spinner (`role="status"` + `sr-only` label, or `decorative` inside loading buttons) respecting `motion-reduce` |
 | `VisuallyHidden` | `@minieshop/ui/visually-hidden` | Server-safe | Tailwind `sr-only` wrapper with optional `focusable` (`focus-within:not-sr-only`) mode |
 
+### Interactive APG Primitives (`@minieshop/ui` — Per-Module `"use client"`, Phase 8 Slice 4)
+
+| Primitive | Subpath Export | RSC Boundary | Notes |
+| :--- | :--- | :--- | :--- |
+| `Dialog` (`Root`, `Header`, `Title`, `Description`, `Body`, `Footer`, `Close`) | `@minieshop/ui/dialog` | `"use client"` | Native `<dialog>.showModal()` centered modal with pure-CSS backdrop scroll containment (`overscroll-behavior: contain`), drag-safe outside pointer dismiss, `Escape`, focus restoration, and non-landmark header/footer |
+| `Drawer` (`Root`, `Header`, `Title`, `Body`, `Footer`, `Close`) | `@minieshop/ui/drawer` | `"use client"` | Native `<dialog>.showModal()` right/left slide-over panel with Top Layer backdrop, pure-CSS scroll containment, drag-safe backdrop dismiss, `motion-reduce:animate-none`, and trigger focus restoration |
+| `Tabs` (`Root`, `List`, `Trigger`, `Panel`) | `@minieshop/ui/tabs` | `"use client"` | WAI-ARIA APG tabs with roving `tabIndex`, `ArrowLeft`/`ArrowRight`/`Home`/`End` skipping disabled tabs, `automatic` & `manual` activation modes, and deterministic `aria-controls`/`aria-labelledby` wiring |
+| `Dropdown` | `@minieshop/ui/dropdown` | `"use client"` | Generic WAI-ARIA APG listbox button (`Dropdown<T>`) with `Arrow*`/`Home`/`End`/typeahead/disabled skipping, WCAG 2.5.3 label-in-name trigger aria-label, outside pointer dismiss, and trigger focus restoration |
+| `Combobox` (`Root`, `Input`, `Listbox`, `Option`, `Empty`, `Status`, `useCombobox`) | `@minieshop/ui/combobox` | `"use client"` | Promotes `useCombobox` (`ADR-0020`) + styled APG compound primitives with IME `isComposing` guard, `aria-activedescendant`, `aria-live` status region, and outside pointer/blur dismissal |
+| `Carousel` (`Root`, `Header`, `Title`, `Controls`, `Track`, `Slide`) | `@minieshop/ui/carousel` | `"use client"` | Accessible `section` (`aria-roledescription="carousel"`), `scroll-snap-type: x mandatory`, `overscroll-behavior-x: contain`, `touch-manipulation`, boundary Prev/Next disabling with focus redirection, and horizontal focus-into-view |
+
 ---
 
 ## Storefront Summary Table

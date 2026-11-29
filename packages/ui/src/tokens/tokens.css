@@ -163,6 +163,7 @@
   /* Keyframes & Animations */
   --animate-shimmer: ui-shimmer 1.4s ease-in-out infinite;
   --animate-slide-in-right: ui-slide-in-right 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in-left: ui-slide-in-left 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-fade-in: ui-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -178,6 +179,15 @@
 @keyframes ui-slide-in-right {
   from {
     transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ui-slide-in-left {
+  from {
+    transform: translateX(-100%);
   }
   to {
     transform: translateX(0);
@@ -215,6 +225,19 @@
 
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* Native <dialog> Top Layer modal backdrop & pure-CSS scroll containment */
+.ui-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.ui-dialog::backdrop {
+  background: rgba(15, 16, 21, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {

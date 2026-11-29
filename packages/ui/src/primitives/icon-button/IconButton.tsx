@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../utils/cn.js';
 import { renderWithProps, type RenderProp } from '../../utils/renderProp.js';
 import type { ButtonRenderProps } from '../button/Button.js';
@@ -15,6 +15,8 @@ import { Spinner } from '../spinner/Spinner.js';
  * Enforces a required `aria-label` at the TypeScript type level for screen-reader accessibility.
  */
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
+  /** Optional ref forwarded to the native `<button>` element. */
+  ref?: Ref<HTMLButtonElement>;
   /** Required accessible name describing the icon button's action. */
   'aria-label': string;
   /** Visual variant controlling emphasis and semantic contrast tokens. */
