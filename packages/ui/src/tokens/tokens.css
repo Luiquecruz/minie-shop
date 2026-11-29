@@ -11,6 +11,9 @@
   /* Brand */
   --brand: light-dark(#7c3aed, #a855f7);
   --brand-hover: light-dark(#6d28d9, #9333ea);
+  --brand-fg: light-dark(#6d28d9, #d8b4fe);
+  --brand-solid: light-dark(#7c3aed, #7e22ce);
+  --brand-solid-hover: light-dark(#6d28d9, #6b21a8);
   --brand-light: #c084fc;
   --brand-subtle: light-dark(rgba(124, 58, 237, 0.08), rgba(168, 85, 247, 0.16));
   --brand-subtle-hover: light-dark(rgba(124, 58, 237, 0.14), rgba(168, 85, 247, 0.24));
@@ -38,18 +41,24 @@
 
   /* Status */
   --status-success: light-dark(#059669, #34d399);
+  --status-success-fg: light-dark(#047857, #34d399);
   --status-success-bg: light-dark(rgba(16, 185, 129, 0.1), rgba(52, 211, 153, 0.16));
   --status-success-border: light-dark(rgba(16, 185, 129, 0.28), rgba(52, 211, 153, 0.35));
 
   --status-warning: light-dark(#b45309, #fbbf24);
+  --status-warning-fg: light-dark(#92400e, #fbbf24);
   --status-warning-bg: light-dark(rgba(245, 158, 11, 0.12), rgba(251, 191, 36, 0.14));
   --status-warning-border: light-dark(rgba(245, 158, 11, 0.3), rgba(251, 191, 36, 0.32));
 
   --status-danger: light-dark(#dc2626, #f87171);
+  --status-danger-fg: light-dark(#b91c1c, #fca5a5);
+  --status-danger-solid: light-dark(#dc2626, #b91c1c);
+  --status-danger-solid-hover: light-dark(#b91c1c, #991b1b);
   --status-danger-bg: light-dark(rgba(239, 68, 68, 0.1), rgba(248, 113, 113, 0.14));
   --status-danger-border: light-dark(rgba(239, 68, 68, 0.28), rgba(248, 113, 113, 0.34));
 
   --status-info: light-dark(#2563eb, #60a5fa);
+  --status-info-fg: light-dark(#1d4ed8, #93c5fd);
   --status-info-bg: light-dark(rgba(59, 130, 246, 0.1), rgba(96, 165, 250, 0.15));
   --status-info-border: light-dark(rgba(59, 130, 246, 0.25), rgba(96, 165, 250, 0.32));
 
@@ -90,6 +99,9 @@
   /* Semantic Color Utilities */
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-hover: var(--brand-solid-hover);
   --color-brand-light: var(--brand-light);
   --color-brand-subtle: var(--brand-subtle);
   --color-brand-subtle-hover: var(--brand-subtle-hover);
@@ -113,18 +125,24 @@
   --color-fg-muted: var(--fg-muted);
 
   --color-success: var(--status-success);
+  --color-success-fg: var(--status-success-fg);
   --color-success-bg: var(--status-success-bg);
   --color-success-border: var(--status-success-border);
 
   --color-warning: var(--status-warning);
+  --color-warning-fg: var(--status-warning-fg);
   --color-warning-bg: var(--status-warning-bg);
   --color-warning-border: var(--status-warning-border);
 
   --color-danger: var(--status-danger);
+  --color-danger-fg: var(--status-danger-fg);
+  --color-danger-solid: var(--status-danger-solid);
+  --color-danger-solid-hover: var(--status-danger-solid-hover);
   --color-danger-bg: var(--status-danger-bg);
   --color-danger-border: var(--status-danger-border);
 
   --color-info: var(--status-info);
+  --color-info-fg: var(--status-info-fg);
   --color-info-bg: var(--status-info-bg);
   --color-info-border: var(--status-info-border);
 

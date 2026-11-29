@@ -1,0 +1,15 @@
+export {
+  CardBody,
+  CardBody as Body,
+  CardFooter,
+  CardFooter as Footer,
+  CardHeader,
+  CardHeader as Header,
+  CardRoot,
+  CardRoot as Root,
+  type CardBodyProps,
+  type CardElevation,
+  type CardFooterProps,
+  type CardHeaderProps,
+  type CardRootProps,
+} from './Card.js';

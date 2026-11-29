@@ -1,10 +1,28 @@
 # Components, Layouts & Pages Inventory (Incremental)
 
-Tracks all layout shells, route pages, and reusable UI components under `apps/storefront/src/`. Every UI unit is styled exclusively with **Tailwind CSS v4** semantic utilities composed via `cn()` (`apps/storefront/src/index.css` is the sole CSS file in the storefront).
+Tracks all layout shells, route pages, and domain components under `apps/storefront/src/`, as well as standalone Design System primitives under `packages/ui/src/primitives/` (`@minieshop/ui`). Every UI unit is styled exclusively with **Tailwind CSS v4** semantic utilities backed by `@minieshop/ui/styles.css` and composed via `cn()`.
 
 ---
 
-## Summary Table
+## Design System Core Primitives (`@minieshop/ui` — Server-Safe, Phase 8 Slice 3)
+
+| Primitive | Subpath Export | RSC Boundary | Notes |
+| :--- | :--- | :--- | :--- |
+| `Alert` | `@minieshop/ui/alert` | Server-safe | Semantic status banner (`info`, `success`, `warning`, `danger`), `role="alert"` / `role="status"`, inline SVG icons, optional `onDismiss` & `action` slot |
+| `Badge` | `@minieshop/ui/badge` | Server-safe | Pill tones (`brand`, `neutral`, `success`, `warning`, `danger`, `info`) and sizes (`sm`, `md`) with WCAG 2.1 AA light/dark contrast tokens |
+| `Button` | `@minieshop/ui/button` | Server-safe | Variants (`primary`, `secondary`, `ghost`, `danger`), sizes (`sm`, `md`, `lg`), `loading` spinner (`aria-busy`), default `type="button"`, and explicit `render` prop polymorphism |
+| `Card` (`Root`, `Header`, `Body`, `Footer`) | `@minieshop/ui/card` | Server-safe | RSC-safe Compound Component via named exports (`CardRoot`, `CardHeader`, `CardBody`, `CardFooter`) and ESM namespace aliases (`import * as Card from '@minieshop/ui/card'`) |
+| `Container` | `@minieshop/ui/container` | Server-safe | Canonical `1280px` (`max-w-storefront`) centered layout boundary with responsive horizontal padding |
+| `Field` & `Input` | `@minieshop/ui/input` | Server-safe | `Field` wires `<label htmlFor>`, `aria-describedby`, and `aria-invalid` via `React.useId()`; `Input` styles native `<input>` with adornments, `:focus-visible` outline, and `:user-invalid` |
+| `IconButton` | `@minieshop/ui/icon-button` | Server-safe | Square icon-only button enforcing a required `aria-label` prop at compile time (`min-h-8 min-w-8` minimum target size) |
+| `Select` | `@minieshop/ui/select` | Server-safe | Styled native `<select>` using `appearance-none` and decorative inline chevron SVG |
+| `Skeleton` | `@minieshop/ui/skeleton` | Server-safe | Theme-adaptive `.skeleton-shimmer` (`rectangular`, `text`, `circle`) respecting `prefers-reduced-motion` |
+| `Spinner` | `@minieshop/ui/spinner` | Server-safe | Accessible inline SVG spinner (`role="status"` + `sr-only` label, or `decorative` inside loading buttons) respecting `motion-reduce` |
+| `VisuallyHidden` | `@minieshop/ui/visually-hidden` | Server-safe | Tailwind `sr-only` wrapper with optional `focusable` (`focus-within:not-sr-only`) mode |
+
+---
+
+## Storefront Summary Table
 
 | Category | Name | Path | Phase |
 | :--- | :--- | :--- | :--- |

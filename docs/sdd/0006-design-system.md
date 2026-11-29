@@ -1,6 +1,6 @@
 # SDD-0006: Phase 8 — Design System (`@minieshop/ui`, Storybook 10 + MCP, Testing Pyramid & Publishing)
 
-- **Status:** In Progress (Slices 1–2 Implemented)
+- **Status:** In Progress (Slices 1–3 Implemented)
 - **Phase:** Phase 8 — Design System (Protagonist Milestone)
 - **Author:** Architecture & Engineering
 - **Date:** 2026-11-28

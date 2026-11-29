@@ -8,10 +8,10 @@ Project constitution, context, and operational guidelines for AI agents and deve
 
 **Progressive Minie Shop** is an incremental full-stack e-commerce monorepo built in structured phases with a modular NestJS + Fastify backend, shared Zod contracts, React Email templates, and a React + TypeScript + Tailwind CSS v4 storefront.
 
-- **Current Phase:** **Phase 8 — Design System (In Progress — `SDD-0006`):** Slices 1–2 completed (`packages/ui` / `@minieshop/ui` unbundled ESM `tsc` `7.0.2` foundation, React-free `@minieshop/ui/tokens` CSS-first `light-dark()` tokens + `styles.css` `@source` preset + `cn()`, Storybook 10 + `@storybook/addon-mcp` (`componentsManifest`), dual-theme Light/Dark Playwright Chromium `addon-a11y`, pinned Linux Docker visual regression baselines, `.github/workflows/ui.yml`, `ADR-0025`, and `ADR-0026`).
+- **Current Phase:** **Phase 8 — Design System (In Progress — `SDD-0006`):** Slices 1–3 completed (`packages/ui` / `@minieshop/ui` unbundled ESM `tsc` `7.0.2` foundation, React-free `@minieshop/ui/tokens` CSS-first `light-dark()` tokens + `styles.css` `@source` preset + `cn()`, Storybook 10 + `@storybook/addon-mcp` (`componentsManifest`), dual-theme Light/Dark Playwright Chromium `addon-a11y`, pinned Linux Docker visual regression baselines, `.github/workflows/ui.yml`, `ADR-0025`, `ADR-0026`, and 11 Server-safe core primitives: `Alert`, `Badge`, `Button`, `Card` compound, `Container`, `Field`, `IconButton`, `Input`, `Select`, `Skeleton`, `Spinner`, `VisuallyHidden`).
 - **Next Planned Slices (Phase 8):**
-  - **Slice 3:** Core Server-safe & simple primitives (`Button`, `IconButton`, `Badge`, `Alert`, `Card`, `Input`/`Field`, `Select`, `Skeleton`, `Spinner`, `VisuallyHidden`).
-  - **Slices 4–6:** Native-first + APG interactive primitives, incremental Storefront adoption, and Changesets release pipeline.
+  - **Slice 4:** Native-first + WAI-ARIA APG interactive primitives (`Dialog`, `Drawer`, `Tabs`, `Dropdown`, `Combobox`, `Carousel`).
+  - **Slices 5–6:** Incremental Storefront adoption and Changesets release pipeline.
 
 ---
 
