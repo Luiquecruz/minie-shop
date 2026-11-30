@@ -4,10 +4,10 @@ import type {
   FacetAttributeDTO,
   FacetsDTO,
 } from '@minieshop/contracts';
-import { Badge } from '@minieshop/ui/badge';
-import { Button } from '@minieshop/ui/button';
-import { Input } from '@minieshop/ui/input';
-import { cn } from '@minieshop/ui/tokens';
+import { Badge } from '@luiquecruz/ui/badge';
+import { Button } from '@luiquecruz/ui/button';
+import { Input } from '@luiquecruz/ui/input';
+import { cn } from '@luiquecruz/ui/tokens';
 import { useI18n } from '../../i18n';
 import { useCurrency } from '../../hooks/useCurrency';
 import {

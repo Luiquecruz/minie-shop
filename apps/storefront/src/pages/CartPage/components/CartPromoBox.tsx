@@ -1,8 +1,8 @@
 import { memo } from 'react';
-import { Alert } from '@minieshop/ui/alert';
-import { Button } from '@minieshop/ui/button';
-import { Input } from '@minieshop/ui/input';
-import { cn } from '@minieshop/ui/tokens';
+import { Alert } from '@luiquecruz/ui/alert';
+import { Button } from '@luiquecruz/ui/button';
+import { Input } from '@luiquecruz/ui/input';
+import { cn } from '@luiquecruz/ui/tokens';
 import {
   EMPTY_COUPON_ERROR,
   extractInvalidCouponCode,

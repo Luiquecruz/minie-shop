@@ -9,13 +9,13 @@ import {
   useSearchBox,
 } from 'react-instantsearch';
 import type { ProductCardDTO, SearchMode } from '@minieshop/contracts';
-import { Alert } from '@minieshop/ui/alert';
-import { Badge } from '@minieshop/ui/badge';
-import { Button } from '@minieshop/ui/button';
-import * as Card from '@minieshop/ui/card';
-import { Container } from '@minieshop/ui/container';
-import { Skeleton } from '@minieshop/ui/skeleton';
-import { cn } from '@minieshop/ui/tokens';
+import { Alert } from '@luiquecruz/ui/alert';
+import { Badge } from '@luiquecruz/ui/badge';
+import { Button } from '@luiquecruz/ui/button';
+import * as Card from '@luiquecruz/ui/card';
+import { Container } from '@luiquecruz/ui/container';
+import { Skeleton } from '@luiquecruz/ui/skeleton';
+import { cn } from '@luiquecruz/ui/tokens';
 import { MAX_SEARCH_OFFSET } from '../../domain/repositories/ProductRepository';
 import { useCartActions } from '../../hooks/useCart';
 import {

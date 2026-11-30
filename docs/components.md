@@ -1,35 +1,35 @@
 # Components, Layouts & Pages Inventory (Incremental)
 
-Tracks all layout shells, route pages, and domain components under `apps/storefront/src/`, as well as standalone Design System primitives under `packages/ui/src/primitives/` (`@minieshop/ui`). Every UI unit is styled exclusively with **Tailwind CSS v4** semantic utilities backed by `@minieshop/ui/styles.css` and composed via `cn()`.
+Tracks all layout shells, route pages, and domain components under `apps/storefront/src/`, as well as standalone Design System primitives under `packages/ui/src/primitives/` (`@luiquecruz/ui`). Every UI unit is styled exclusively with **Tailwind CSS v4** semantic utilities backed by `@luiquecruz/ui/styles.css` and composed via `cn()`.
 
 ---
 
-## Design System Core Primitives (`@minieshop/ui` — Server-Safe, Phase 8 Slice 3)
+## Design System Core Primitives (`@luiquecruz/ui` — Server-Safe, Phase 8 Slice 3)
 
 | Primitive | Subpath Export | RSC Boundary | Notes |
 | :--- | :--- | :--- | :--- |
-| `Alert` | `@minieshop/ui/alert` | Server-safe | Semantic status banner (`info`, `success`, `warning`, `danger`), `role="alert"` / `role="status"`, inline SVG icons, optional `onDismiss` & `action` slot |
-| `Badge` | `@minieshop/ui/badge` | Server-safe | Pill tones (`brand`, `neutral`, `success`, `warning`, `danger`, `info`) and sizes (`sm`, `md`) with WCAG 2.1 AA light/dark contrast tokens |
-| `Button` | `@minieshop/ui/button` | Server-safe | Variants (`primary`, `secondary`, `ghost`, `danger`), sizes (`sm`, `md`, `lg`), `loading` spinner (`aria-busy`), default `type="button"`, and explicit `render` prop polymorphism |
-| `Card` (`Root`, `Header`, `Body`, `Footer`) | `@minieshop/ui/card` | Server-safe | RSC-safe Compound Component via named exports (`CardRoot`, `CardHeader`, `CardBody`, `CardFooter`) and ESM namespace aliases (`import * as Card from '@minieshop/ui/card'`) |
-| `Container` | `@minieshop/ui/container` | Server-safe | Canonical `1280px` (`max-w-storefront`) centered layout boundary with responsive horizontal padding |
-| `Field` & `Input` | `@minieshop/ui/input` | Server-safe | `Field` wires `<label htmlFor>`, `aria-describedby`, and `aria-invalid` via `React.useId()`; `Input` styles native `<input>` with adornments, `:focus-visible` outline, and `:user-invalid` |
-| `IconButton` | `@minieshop/ui/icon-button` | Server-safe | Square icon-only button enforcing a required `aria-label` prop at compile time (`min-h-8 min-w-8` minimum target size) |
-| `Select` | `@minieshop/ui/select` | Server-safe | Styled native `<select>` using `appearance-none` and decorative inline chevron SVG |
-| `Skeleton` | `@minieshop/ui/skeleton` | Server-safe | Theme-adaptive `.skeleton-shimmer` (`rectangular`, `text`, `circle`) respecting `prefers-reduced-motion` |
-| `Spinner` | `@minieshop/ui/spinner` | Server-safe | Accessible inline SVG spinner (`role="status"` + `sr-only` label, or `decorative` inside loading buttons) respecting `motion-reduce` |
-| `VisuallyHidden` | `@minieshop/ui/visually-hidden` | Server-safe | Tailwind `sr-only` wrapper with optional `focusable` (`focus-within:not-sr-only`) mode |
+| `Alert` | `@luiquecruz/ui/alert` | Server-safe | Semantic status banner (`info`, `success`, `warning`, `danger`), `role="alert"` / `role="status"`, inline SVG icons, optional `onDismiss` & `action` slot |
+| `Badge` | `@luiquecruz/ui/badge` | Server-safe | Pill tones (`brand`, `neutral`, `success`, `warning`, `danger`, `info`) and sizes (`sm`, `md`) with WCAG 2.1 AA light/dark contrast tokens |
+| `Button` | `@luiquecruz/ui/button` | Server-safe | Variants (`primary`, `secondary`, `ghost`, `danger`), sizes (`sm`, `md`, `lg`), `loading` spinner (`aria-busy`), default `type="button"`, and explicit `render` prop polymorphism |
+| `Card` (`Root`, `Header`, `Body`, `Footer`) | `@luiquecruz/ui/card` | Server-safe | RSC-safe Compound Component via named exports (`CardRoot`, `CardHeader`, `CardBody`, `CardFooter`) and ESM namespace aliases (`import * as Card from '@luiquecruz/ui/card'`) |
+| `Container` | `@luiquecruz/ui/container` | Server-safe | Canonical `1280px` (`max-w-storefront`) centered layout boundary with responsive horizontal padding |
+| `Field` & `Input` | `@luiquecruz/ui/input` | Server-safe | `Field` wires `<label htmlFor>`, `aria-describedby`, and `aria-invalid` via `React.useId()`; `Input` styles native `<input>` with adornments, `:focus-visible` outline, and `:user-invalid` |
+| `IconButton` | `@luiquecruz/ui/icon-button` | Server-safe | Square icon-only button enforcing a required `aria-label` prop at compile time (`min-h-8 min-w-8` minimum target size) |
+| `Select` | `@luiquecruz/ui/select` | Server-safe | Styled native `<select>` using `appearance-none` and decorative inline chevron SVG |
+| `Skeleton` | `@luiquecruz/ui/skeleton` | Server-safe | Theme-adaptive `.skeleton-shimmer` (`rectangular`, `text`, `circle`) respecting `prefers-reduced-motion` |
+| `Spinner` | `@luiquecruz/ui/spinner` | Server-safe | Accessible inline SVG spinner (`role="status"` + `sr-only` label, or `decorative` inside loading buttons) respecting `motion-reduce` |
+| `VisuallyHidden` | `@luiquecruz/ui/visually-hidden` | Server-safe | Tailwind `sr-only` wrapper with optional `focusable` (`focus-within:not-sr-only`) mode |
 
-### Interactive APG Primitives (`@minieshop/ui` — Per-Module `"use client"`, Phase 8 Slice 4)
+### Interactive APG Primitives (`@luiquecruz/ui` — Per-Module `"use client"`, Phase 8 Slice 4)
 
 | Primitive | Subpath Export | RSC Boundary | Notes |
 | :--- | :--- | :--- | :--- |
-| `Dialog` (`Root`, `Header`, `Title`, `Description`, `Body`, `Footer`, `Close`) | `@minieshop/ui/dialog` | `"use client"` | Native `<dialog>.showModal()` centered modal with pure-CSS backdrop scroll containment (`overscroll-behavior: contain`), drag-safe outside pointer dismiss, `Escape`, focus restoration, and non-landmark header/footer |
-| `Drawer` (`Root`, `Header`, `Title`, `Body`, `Footer`, `Close`) | `@minieshop/ui/drawer` | `"use client"` | Native `<dialog>.showModal()` right/left slide-over panel with Top Layer backdrop, pure-CSS scroll containment, drag-safe backdrop dismiss, `motion-reduce:animate-none`, and trigger focus restoration |
-| `Tabs` (`Root`, `List`, `Trigger`, `Panel`) | `@minieshop/ui/tabs` | `"use client"` | WAI-ARIA APG tabs with roving `tabIndex`, `ArrowLeft`/`ArrowRight`/`Home`/`End` skipping disabled tabs, `automatic` & `manual` activation modes, and deterministic `aria-controls`/`aria-labelledby` wiring |
-| `Dropdown` | `@minieshop/ui/dropdown` | `"use client"` | Generic WAI-ARIA APG listbox button (`Dropdown<T>`) with `Arrow*`/`Home`/`End`/typeahead/disabled skipping, WCAG 2.5.3 label-in-name trigger aria-label, outside pointer dismiss, and trigger focus restoration |
-| `Combobox` (`Root`, `Input`, `Listbox`, `Option`, `Empty`, `Status`, `useCombobox`) | `@minieshop/ui/combobox` | `"use client"` | Promotes `useCombobox` (`ADR-0020`) + styled APG compound primitives with IME `isComposing` guard, `aria-activedescendant`, `aria-live` status region, and outside pointer/blur dismissal |
-| `Carousel` (`Root`, `Header`, `Title`, `Controls`, `Track`, `Slide`) | `@minieshop/ui/carousel` | `"use client"` | Accessible `section` (`aria-roledescription="carousel"`), `scroll-snap-type: x mandatory`, `overscroll-behavior-x: contain`, `touch-manipulation`, boundary Prev/Next disabling with focus redirection, and horizontal focus-into-view |
+| `Dialog` (`Root`, `Header`, `Title`, `Description`, `Body`, `Footer`, `Close`) | `@luiquecruz/ui/dialog` | `"use client"` | Native `<dialog>.showModal()` centered modal with pure-CSS backdrop scroll containment (`overscroll-behavior: contain`), drag-safe outside pointer dismiss, `Escape`, focus restoration, and non-landmark header/footer |
+| `Drawer` (`Root`, `Header`, `Title`, `Body`, `Footer`, `Close`) | `@luiquecruz/ui/drawer` | `"use client"` | Native `<dialog>.showModal()` right/left slide-over panel with Top Layer backdrop, pure-CSS scroll containment, drag-safe backdrop dismiss, `motion-reduce:animate-none`, and trigger focus restoration |
+| `Tabs` (`Root`, `List`, `Trigger`, `Panel`) | `@luiquecruz/ui/tabs` | `"use client"` | WAI-ARIA APG tabs with roving `tabIndex`, `ArrowLeft`/`ArrowRight`/`Home`/`End` skipping disabled tabs, `automatic` & `manual` activation modes, and deterministic `aria-controls`/`aria-labelledby` wiring |
+| `Dropdown` | `@luiquecruz/ui/dropdown` | `"use client"` | Generic WAI-ARIA APG listbox button (`Dropdown<T>`) with `Arrow*`/`Home`/`End`/typeahead/disabled skipping, WCAG 2.5.3 label-in-name trigger aria-label, outside pointer dismiss, and trigger focus restoration |
+| `Combobox` (`Root`, `Input`, `Listbox`, `Option`, `Empty`, `Status`, `useCombobox`) | `@luiquecruz/ui/combobox` | `"use client"` | Promotes `useCombobox` (`ADR-0020`) + styled APG compound primitives with IME `isComposing` guard, `aria-activedescendant`, `aria-live` status region, and outside pointer/blur dismissal |
+| `Carousel` (`Root`, `Header`, `Title`, `Controls`, `Track`, `Slide`) | `@luiquecruz/ui/carousel` | `"use client"` | Accessible `section` (`aria-roledescription="carousel"`), `scroll-snap-type: x mandatory`, `overscroll-behavior-x: contain`, `touch-manipulation`, boundary Prev/Next disabling with focus redirection, and horizontal focus-into-view |
 
 ---
 
@@ -48,14 +48,14 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 | **Component** | `CartCrossSellSection` | `apps/storefront/src/pages/CartPage/components/CartCrossSellSection.tsx` | Phase 7 (`R05.3`) & Pre-DS |
 | **Component** | `CatalogFilters` | `apps/storefront/src/components/CatalogFilters/CatalogFilters.tsx` | Phase 6 & Phase 8 (`Button`, `Input`, `Badge`) |
 | **Component** | `ErrorBoundary` | `apps/storefront/src/components/ErrorBoundary/ErrorBoundary.tsx` | Pre-DS & Phase 8 (`Card`, `Button`) |
-| **Component** | `MiniCart` | `apps/storefront/src/components/MiniCart/MiniCart.tsx` | Phases 5–6 & Phase 8 (`@minieshop/ui/drawer`) |
+| **Component** | `MiniCart` | `apps/storefront/src/components/MiniCart/MiniCart.tsx` | Phases 5–6 & Phase 8 (`@luiquecruz/ui/drawer`) |
 | **Component** | `Navbar` | `apps/storefront/src/components/Navbar/Navbar.tsx` | Phases 3–7 & Phase 8 (`Container`, `Badge`, `IconButton`, `Select`, `Button`) |
 | **Component** | `PdpRecommendationsSection` | `apps/storefront/src/pages/ProductDetailPage/components/PdpRecommendationsSection.tsx` | Phase 7 (`R05.2`) & Pre-DS |
 | **Component** | `PriceBox` | `apps/storefront/src/components/PriceBox/PriceBox.tsx` | Phases 3, 6 & Pre-DS |
 | **Component** | `ProductCard` | `apps/storefront/src/components/ProductCard/ProductCard.tsx` | Phases 3–7 & Phase 8 (`Badge`, `IconButton`, `Button`) |
 | **Component** | `ProductImage` | `apps/storefront/src/components/ProductImage/ProductImage.tsx` | Phase 6 & Pre-DS |
-| **Component** | `RecommendationCarousel` | `apps/storefront/src/components/RecommendationCarousel/RecommendationCarousel.tsx` | Phase 7 (`R05.4`) & Phase 8 (`@minieshop/ui/carousel`, `Skeleton`, `Alert`) |
-| **Component** | `SearchBar` | `apps/storefront/src/components/SearchBar/SearchBar.tsx` | Phase 7 (`S08.2`) & Phase 8 (`@minieshop/ui/combobox`, `Spinner`, `IconButton`) |
+| **Component** | `RecommendationCarousel` | `apps/storefront/src/components/RecommendationCarousel/RecommendationCarousel.tsx` | Phase 7 (`R05.4`) & Phase 8 (`@luiquecruz/ui/carousel`, `Skeleton`, `Alert`) |
+| **Component** | `SearchBar` | `apps/storefront/src/components/SearchBar/SearchBar.tsx` | Phase 7 (`S08.2`) & Phase 8 (`@luiquecruz/ui/combobox`, `Spinner`, `IconButton`) |
 
 ---
 
@@ -110,7 +110,7 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 - **Purpose:** Maps catalog attribute `iconKey` identifiers to crisp inline vector SVGs (`aria-hidden="true"`).
 
 ### `CatalogFilters` (`apps/storefront/src/components/CatalogFilters/CatalogFilters.tsx`)
-- **Purpose:** Responsive sidebar/drawer filter panel rendering category tree, price bounds, in-stock toggle, and disjunctive attribute facets synchronized to URL search parameters, adopting `@minieshop/ui/button`, `@minieshop/ui/input`, and `@minieshop/ui/badge`.
+- **Purpose:** Responsive sidebar/drawer filter panel rendering category tree, price bounds, in-stock toggle, and disjunctive attribute facets synchronized to URL search parameters, adopting `@luiquecruz/ui/button`, `@luiquecruz/ui/input`, and `@luiquecruz/ui/badge`.
 
 ### `Navbar` (`apps/storefront/src/components/Navbar/Navbar.tsx`)
 - **Purpose:** Persistent sticky top navigation bar across all routes.
@@ -128,11 +128,11 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 - **Purpose:** Responsive `<picture>`/`<img>` renderer consuming `ImageDTO` (`srcset`, `sizes`, `aspectRatio`, blur placeholder, and inline SVG fallback per `ADR-0005`).
 
 ### `SearchBar` (`apps/storefront/src/components/SearchBar/SearchBar.tsx`)
-- **Purpose:** Persistent global WAI-ARIA APG autocomplete combobox (`useCombobox` from `@minieshop/ui/combobox`, `Spinner`, `IconButton`, and `useSearchSuggestQuery`).
+- **Purpose:** Persistent global WAI-ARIA APG autocomplete combobox (`useCombobox` from `@luiquecruz/ui/combobox`, `Spinner`, `IconButton`, and `useSearchSuggestQuery`).
 - **Behavior:** Queries `GET /search/suggest` after 200ms debounce (>= 2 trimmed chars, max 8 suggestions + "See all results"), navigates directly via `suggestion.categorySlug` to `/:category/:slug` or to `/search?q=`, and stays synced with `?q=` on `/search`.
 
 ### `RecommendationCarousel` (`apps/storefront/src/components/RecommendationCarousel/RecommendationCarousel.tsx`)
-- **Purpose:** Reusable accessible horizontal product carousel (`R05.4`) composing `@minieshop/ui/carousel`, `@minieshop/ui/skeleton`, `@minieshop/ui/card`, and `@minieshop/ui/alert`.
+- **Purpose:** Reusable accessible horizontal product carousel (`R05.4`) composing `@luiquecruz/ui/carousel`, `@luiquecruz/ui/skeleton`, `@luiquecruz/ui/card`, and `@luiquecruz/ui/alert`.
 - **Behavior:** Composes `Carousel.Root`/`Header`/`Title`/`Controls`/`Track`/`Slide` (`ProductCard`), CSS `scroll-snap-type: x mandatory`, `overscroll-behavior-x: contain`, `prefers-reduced-motion`, Prev/Next focus redirection, zero-CLS skeleton, explicit `showErrorDebug?: boolean` prop, and silent collapse on empty/error.
 
 ### `PdpRecommendationsSection` & `CartCrossSellSection`
@@ -140,5 +140,5 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 - `CartCrossSellSection`: `React.memo` section below the Cart layout reading `useRecentCartProductIds()`, client-filtering cart items (`keepPreviousData`), and invoking `addToCart` + `closeCart` inline without opening `MiniCart`.
 
 ### `MiniCart` (`apps/storefront/src/components/MiniCart/MiniCart.tsx`)
-- **Purpose:** Global right-aligned modal drawer composing `@minieshop/ui/drawer` (`Drawer.Root`, `Header`, `Title`, `Close`, `Body`, `Footer`) plus `Badge`, `Alert`, `Button`, `IconButton`, `Skeleton`, and `Spinner`.
-- **Behavior:** Delegates native `<dialog>.showModal()`, pure-CSS backdrop scroll containment, `Escape` / drag-safe backdrop dismissal, and trigger focus restoration to `@minieshop/ui/drawer`, syncs server repricing via `useCartQuoteSync(isOpen)`, validates stock per item with 300ms debounce, and navigates to `/cart` on **View Full Cart**.
+- **Purpose:** Global right-aligned modal drawer composing `@luiquecruz/ui/drawer` (`Drawer.Root`, `Header`, `Title`, `Close`, `Body`, `Footer`) plus `Badge`, `Alert`, `Button`, `IconButton`, `Skeleton`, and `Spinner`.
+- **Behavior:** Delegates native `<dialog>.showModal()`, pure-CSS backdrop scroll containment, `Escape` / drag-safe backdrop dismissal, and trigger focus restoration to `@luiquecruz/ui/drawer`, syncs server repricing via `useCartQuoteSync(isOpen)`, validates stock per item with 300ms debounce, and navigates to `/cart` on **View Full Cart**.

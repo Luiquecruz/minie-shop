@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useLocation, useMatch, useNavigate } from 'react-router-dom';
 import type { SearchSuggestionDTO } from '@minieshop/contracts';
-import { useCombobox } from '@minieshop/ui/combobox';
-import { IconButton } from '@minieshop/ui/icon-button';
-import { Spinner } from '@minieshop/ui/spinner';
-import { cn } from '@minieshop/ui/tokens';
+import { useCombobox } from '@luiquecruz/ui/combobox';
+import { IconButton } from '@luiquecruz/ui/icon-button';
+import { Spinner } from '@luiquecruz/ui/spinner';
+import { cn } from '@luiquecruz/ui/tokens';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MIN_SUGGEST_QUERY_LENGTH, useSearchSuggestQuery } from '../../hooks/useSearch';
 import { useI18n } from '../../i18n';

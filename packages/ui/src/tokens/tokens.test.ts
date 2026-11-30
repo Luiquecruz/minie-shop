@@ -37,7 +37,7 @@ describe('cn()', () => {
   });
 });
 
-describe('@minieshop/ui/tokens metadata & CSS contract', () => {
+describe('@luiquecruz/ui/tokens metadata & CSS contract', () => {
   it('exports stable theme, status, layout, elevation, and z-index constants', () => {
     expect(THEME_MODES).toEqual(['system', 'light', 'dark']);
     expect(RESOLVED_THEMES).toEqual(['light', 'dark']);

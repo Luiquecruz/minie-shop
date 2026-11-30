@@ -50,7 +50,7 @@ const ELEVATION_CLASSES: Record<CardElevation, string> = {
 };
 
 /**
- * Root container of the RSC-safe `Card` compound component (`import * as Card from '@minieshop/ui/card'`).
+ * Root container of the RSC-safe `Card` compound component (`import * as Card from '@luiquecruz/ui/card'`).
  */
 export function CardRoot({
   elevation = 'sm',

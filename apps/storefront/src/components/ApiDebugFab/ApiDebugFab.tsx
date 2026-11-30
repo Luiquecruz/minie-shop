@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert } from '@minieshop/ui/alert';
-import { Button } from '@minieshop/ui/button';
-import * as Card from '@minieshop/ui/card';
-import { IconButton } from '@minieshop/ui/icon-button';
-import { Input } from '@minieshop/ui/input';
-import { cn } from '@minieshop/ui/tokens';
+import { Alert } from '@luiquecruz/ui/alert';
+import { Button } from '@luiquecruz/ui/button';
+import * as Card from '@luiquecruz/ui/card';
+import { IconButton } from '@luiquecruz/ui/icon-button';
+import { Input } from '@luiquecruz/ui/input';
+import { cn } from '@luiquecruz/ui/tokens';
 import { useDevChaos } from '../../hooks/useDevChaos';
 
 /**

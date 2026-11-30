@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { Alert } from '@minieshop/ui/alert';
-import { Button } from '@minieshop/ui/button';
-import * as Card from '@minieshop/ui/card';
-import { Container } from '@minieshop/ui/container';
+import { Alert } from '@luiquecruz/ui/alert';
+import { Button } from '@luiquecruz/ui/button';
+import * as Card from '@luiquecruz/ui/card';
+import { Container } from '@luiquecruz/ui/container';
 import { useCartHasItems, useCartItemIds, useCartPageMeta } from '../../hooks/useCart';
 import { useCartQuoteSync } from '../../hooks/useCartQuoteSync';
 import { useI18n } from '../../i18n';

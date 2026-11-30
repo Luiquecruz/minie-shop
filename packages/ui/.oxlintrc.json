@@ -38,65 +38,65 @@
         "paths": [
           {
             "name": "@minieshop/contracts",
-            "message": "@minieshop/ui must remain app- and domain-agnostic (no @minieshop/contracts imports)."
+            "message": "@luiquecruz/ui must remain app- and domain-agnostic (no @minieshop/contracts imports)."
           },
           {
             "name": "@minieshop/storefront",
-            "message": "@minieshop/ui must never import from consumer apps."
+            "message": "@luiquecruz/ui must never import from consumer apps."
           },
           {
             "name": "@minieshop/api",
-            "message": "@minieshop/ui must never import from backend apps."
+            "message": "@luiquecruz/ui must never import from backend apps."
           },
           {
             "name": "@minieshop/email",
-            "message": "@minieshop/ui must never import from @minieshop/email."
+            "message": "@luiquecruz/ui must never import from @minieshop/email."
           },
           {
             "name": "react-router-dom",
-            "message": "@minieshop/ui must remain router-agnostic; accept consumer links via the render prop."
+            "message": "@luiquecruz/ui must remain router-agnostic; accept consumer links via the render prop."
           },
           {
             "name": "react-router",
-            "message": "@minieshop/ui must remain router-agnostic; accept consumer links via the render prop."
+            "message": "@luiquecruz/ui must remain router-agnostic; accept consumer links via the render prop."
           },
           {
             "name": "react-helmet-async",
-            "message": "@minieshop/ui must not depend on document-head libraries."
+            "message": "@luiquecruz/ui must not depend on document-head libraries."
           },
           {
             "name": "next",
-            "message": "@minieshop/ui must remain framework-agnostic (no next imports)."
+            "message": "@luiquecruz/ui must remain framework-agnostic (no next imports)."
           },
           {
             "name": "react-redux",
-            "message": "@minieshop/ui must remain state-library-agnostic (no Redux imports)."
+            "message": "@luiquecruz/ui must remain state-library-agnostic (no Redux imports)."
           },
           {
             "name": "@reduxjs/toolkit",
-            "message": "@minieshop/ui must remain state-library-agnostic (no Redux Toolkit imports)."
+            "message": "@luiquecruz/ui must remain state-library-agnostic (no Redux Toolkit imports)."
           },
           {
             "name": "@tanstack/react-query",
-            "message": "@minieshop/ui must remain data-fetching-agnostic (no TanStack Query imports)."
+            "message": "@luiquecruz/ui must remain data-fetching-agnostic (no TanStack Query imports)."
           },
           {
             "name": "react-instantsearch",
-            "message": "@minieshop/ui must remain search-client-agnostic."
+            "message": "@luiquecruz/ui must remain search-client-agnostic."
           }
         ],
         "patterns": [
           {
             "group": ["@minieshop/contracts/*", "@minieshop/contracts/**"],
-            "message": "@minieshop/ui must remain app- and domain-agnostic (no @minieshop/contracts imports)."
+            "message": "@luiquecruz/ui must remain app- and domain-agnostic (no @minieshop/contracts imports)."
           },
           {
             "group": ["next/*", "next/**"],
-            "message": "@minieshop/ui must remain framework-agnostic (no next/* imports)."
+            "message": "@luiquecruz/ui must remain framework-agnostic (no next/* imports)."
           },
           {
             "group": ["**/apps/*", "**/apps/**"],
-            "message": "@minieshop/ui must never import from workspace apps/*."
+            "message": "@luiquecruz/ui must never import from workspace apps/*."
           }
         ]
       }
@@ -112,77 +112,77 @@
             "paths": [
               {
                 "name": "react",
-                "message": "@minieshop/ui/tokens and cn() must remain strictly React-free."
+                "message": "@luiquecruz/ui/tokens and cn() must remain strictly React-free."
               },
               {
                 "name": "react-dom",
-                "message": "@minieshop/ui/tokens and cn() must remain strictly React-free."
+                "message": "@luiquecruz/ui/tokens and cn() must remain strictly React-free."
               },
               {
                 "name": "@minieshop/contracts",
-                "message": "@minieshop/ui must remain app- and domain-agnostic."
+                "message": "@luiquecruz/ui must remain app- and domain-agnostic."
               },
               {
                 "name": "@minieshop/storefront",
-                "message": "@minieshop/ui must never import from consumer apps."
+                "message": "@luiquecruz/ui must never import from consumer apps."
               },
               {
                 "name": "@minieshop/api",
-                "message": "@minieshop/ui must never import from backend apps."
+                "message": "@luiquecruz/ui must never import from backend apps."
               },
               {
                 "name": "@minieshop/email",
-                "message": "@minieshop/ui must never import from @minieshop/email."
+                "message": "@luiquecruz/ui must never import from @minieshop/email."
               },
               {
                 "name": "react-router-dom",
-                "message": "@minieshop/ui must remain router-agnostic."
+                "message": "@luiquecruz/ui must remain router-agnostic."
               },
               {
                 "name": "react-router",
-                "message": "@minieshop/ui must remain router-agnostic."
+                "message": "@luiquecruz/ui must remain router-agnostic."
               },
               {
                 "name": "react-helmet-async",
-                "message": "@minieshop/ui must not depend on document-head libraries."
+                "message": "@luiquecruz/ui must not depend on document-head libraries."
               },
               {
                 "name": "next",
-                "message": "@minieshop/ui must remain framework-agnostic."
+                "message": "@luiquecruz/ui must remain framework-agnostic."
               },
               {
                 "name": "react-redux",
-                "message": "@minieshop/ui must remain state-library-agnostic."
+                "message": "@luiquecruz/ui must remain state-library-agnostic."
               },
               {
                 "name": "@reduxjs/toolkit",
-                "message": "@minieshop/ui must remain state-library-agnostic."
+                "message": "@luiquecruz/ui must remain state-library-agnostic."
               },
               {
                 "name": "@tanstack/react-query",
-                "message": "@minieshop/ui must remain data-fetching-agnostic."
+                "message": "@luiquecruz/ui must remain data-fetching-agnostic."
               },
               {
                 "name": "react-instantsearch",
-                "message": "@minieshop/ui must remain search-client-agnostic."
+                "message": "@luiquecruz/ui must remain search-client-agnostic."
               }
             ],
             "patterns": [
               {
                 "group": ["react/*", "react-dom/*"],
-                "message": "@minieshop/ui/tokens and cn() must remain strictly React-free."
+                "message": "@luiquecruz/ui/tokens and cn() must remain strictly React-free."
               },
               {
                 "group": ["@minieshop/contracts/*", "@minieshop/contracts/**"],
-                "message": "@minieshop/ui must remain app- and domain-agnostic."
+                "message": "@luiquecruz/ui must remain app- and domain-agnostic."
               },
               {
                 "group": ["next/*", "next/**"],
-                "message": "@minieshop/ui must remain framework-agnostic."
+                "message": "@luiquecruz/ui must remain framework-agnostic."
               },
               {
                 "group": ["**/apps/*", "**/apps/**"],
-                "message": "@minieshop/ui must never import from workspace apps/*."
+                "message": "@luiquecruz/ui must never import from workspace apps/*."
               }
             ]
           }

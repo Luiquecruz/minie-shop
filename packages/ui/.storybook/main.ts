@@ -32,7 +32,7 @@ const config: StorybookConfig = {
       ...viteConfig.resolve,
       alias: {
         ...viteConfig.resolve?.alias,
-        '@minieshop/ui/tokens': resolve(currentDir, '../src/tokens/index.ts'),
+        '@luiquecruz/ui/tokens': resolve(currentDir, '../src/tokens/index.ts'),
       },
     };
     return viteConfig;

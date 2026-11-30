@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { ImageDTO } from '@minieshop/contracts';
 import { useI18n } from '../../i18n';
-import { cn } from '@minieshop/ui/tokens';
+import { cn } from '@luiquecruz/ui/tokens';
 
 export interface ProductImageProps {
   image: ImageDTO | null | undefined;

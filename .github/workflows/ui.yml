@@ -56,36 +56,37 @@ jobs:
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint, typecheck, build, package-check, and unit tests
+      - name: Lint, typecheck, build, package-check, consumer TS 5.9 & 7.0 compat, and unit tests
         run: |
-          pnpm --filter @minieshop/ui lint
-          pnpm --filter @minieshop/ui typecheck
-          pnpm --filter @minieshop/ui build
-          pnpm --filter @minieshop/ui lint:pkg
-          pnpm --filter @minieshop/ui test
+          pnpm --filter @luiquecruz/ui lint
+          pnpm --filter @luiquecruz/ui typecheck
+          pnpm --filter @luiquecruz/ui build
+          pnpm --filter @luiquecruz/ui lint:pkg
+          pnpm --filter @luiquecruz/ui test:types:compat
+          pnpm --filter @luiquecruz/ui test
 
       - name: Verify publish tarball excludes Storybook and test files
         run: |
-          TARBALL_LIST="$(pnpm --filter @minieshop/ui pack --dry-run)"
+          TARBALL_LIST="$(pnpm --filter @luiquecruz/ui pack --dry-run)"
           echo "$TARBALL_LIST"
           if echo "$TARBALL_LIST" | grep -Eq '(\.storybook/|storybook-static/|visual/|\.stories\.|\.test\.)'; then
-            echo "Unexpected Storybook or test files found in @minieshop/ui tarball"
+            echo "Unexpected Storybook or test files found in @luiquecruz/ui tarball"
             exit 1
           fi
 
       - name: Install Playwright Chromium for Storybook a11y browser tests
-        run: pnpm --filter @minieshop/ui exec playwright install --with-deps chromium
+        run: pnpm --filter @luiquecruz/ui exec playwright install --with-deps chromium
 
       - name: Run Storybook Playwright Chromium + dual-theme addon-a11y tests
-        run: pnpm --filter @minieshop/ui test:storybook
+        run: pnpm --filter @luiquecruz/ui test:storybook
 
       - name: Build static Storybook 10 and verify MCP componentsManifest
         run: |
-          pnpm --filter @minieshop/ui build-storybook
+          pnpm --filter @luiquecruz/ui build-storybook
           test -s packages/ui/storybook-static/manifests/components.json
 
       - name: Run visual regression snapshots inside pinned Linux Playwright container
-        run: pnpm --filter @minieshop/ui test:visual
+        run: pnpm --filter @luiquecruz/ui test:visual
 
       - name: Dependency audit gate (blocking on high/critical)
         run: pnpm audit --audit-level=high

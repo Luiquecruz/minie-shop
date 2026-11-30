@@ -7,14 +7,14 @@ import type {
   ProductCardDTO,
   ProductSort,
 } from '@minieshop/contracts';
-import { Alert } from '@minieshop/ui/alert';
-import { Badge } from '@minieshop/ui/badge';
-import { Button } from '@minieshop/ui/button';
-import * as Card from '@minieshop/ui/card';
-import { Container } from '@minieshop/ui/container';
-import { Dropdown, type DropdownOption } from '@minieshop/ui/dropdown';
-import { Skeleton } from '@minieshop/ui/skeleton';
-import { cn } from '@minieshop/ui/tokens';
+import { Alert } from '@luiquecruz/ui/alert';
+import { Badge } from '@luiquecruz/ui/badge';
+import { Button } from '@luiquecruz/ui/button';
+import * as Card from '@luiquecruz/ui/card';
+import { Container } from '@luiquecruz/ui/container';
+import { Dropdown, type DropdownOption } from '@luiquecruz/ui/dropdown';
+import { Skeleton } from '@luiquecruz/ui/skeleton';
+import { cn } from '@luiquecruz/ui/tokens';
 import { useCartActions } from '../../hooks/useCart';
 import { useFavoritesQuery } from '../../hooks/useFavorites';
 import {

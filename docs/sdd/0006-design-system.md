@@ -1,6 +1,6 @@
 # SDD-0006: Phase 8 — Design System (`@minieshop/ui`, Storybook 10 + MCP, Testing Pyramid & Publishing)
 
-- **Status:** In Progress (Slices 1–5 Implemented)
+- **Status:** Implemented (Slices 1–6 Complete)
 - **Phase:** Phase 8 — Design System (Protagonist Milestone)
 - **Author:** Architecture & Engineering
 - **Date:** 2026-11-28
@@ -253,11 +253,8 @@ packages/ui/
 
 ## 7. Edge Cases, Guardrails & Open Decisions
 
-### Open Decision Required Before Slice 6 Live Publish
-- **Registry Scope Alignment:** Decide before activating the live publish job in Slice 6 whether to:
-  1. Register an `@minieshop` npm organization and publish `@minieshop/ui` publicly to npm; OR
-  2. Scope published packages under `@luiquecruz/*` for GitHub Packages (`npm.pkg.github.com`).
-  *(Slices 1–5 are completely unblocked by this decision and use workspace `"@minieshop/ui": "workspace:*"`.)*
+### Resolved Decision (Slice 6 — GitHub Packages Scope Alignment)
+- **Registry Scope Alignment (Resolved):** Scoped `packages/ui` under **`@luiquecruz/ui`** targeting **GitHub Packages** (`https://npm.pkg.github.com`) with `GITHUB_TOKEN`-authenticated Changesets releases in `.github/workflows/release-ui.yml`. Workspace internal packages (`@minieshop/{api,config,contracts,email,storefront}`) remain private and ignored by `.changeset/config.json`.
 
 ### Technical Guardrails
 1. **Per-Module `"use client"` Preservation:** Automated build check verifying `packages/ui/dist/index.js` has **no** top-level `"use client"`, Server-safe modules (`Button`, `Badge`, `Card`, `Skeleton`) emit no `"use client"`, and interactive modules (`Dialog`, `Drawer`, `Tabs`, `Dropdown`, `Combobox`, `Carousel`) preserve `"use client"` on line 1.
@@ -277,8 +274,8 @@ packages/ui/
 - [x] Storybook 10 runs cleanly inside `packages/ui` with `addon-docs`, `addon-a11y`, `addon-vitest`, `addon-mcp` (verified local `/mcp` + `componentsManifest` returning every primitive's props/JSDoc), and Light/Dark `data-theme` toolbar switching.
 - [x] All Slice 3 (core) and Slice 4 (interactive APG) primitives ship with RSC-safe exports, explicit `render` prop where polymorphic, Light/Dark stories, real-browser Chromium keyboard + `addon-a11y` tests (0 violations), and Linux-container visual regression snapshots.
 - [x] `apps/storefront` adopts `@minieshop/ui` primitives across all pages/components while preserving domain composites, frozen `cartSlice`, 100% passing unit/a11y tests, and 10/10 Playwright `metrics` scenarios (`CLS = 0`, bundle split intact).
-- [ ] Changesets + `CHANGELOG.md` + CI pipeline (`.github/workflows/ui.yml`) configured and verified (`pnpm audit --audit-level=high`: 0 vulnerabilities).
-- [ ] `ADR-0025` and `ADR-0026` authored; `AGENTS.md`, `docs/design-patterns.md`, `docs/components.md`, `docs/hooks.md`, `docs/architecture.md`, and `docs/sdd/README.md` updated.
+- [x] Changesets + `CHANGELOG.md` + CI pipeline (`.github/workflows/ui.yml`, `.github/workflows/release-ui.yml`) + TS 5.9.3/7.0.2 consumer type check configured and verified (`pnpm audit --audit-level=high`: 0 vulnerabilities).
+- [x] `ADR-0025` and `ADR-0026` authored; `AGENTS.md`, `docs/design-patterns.md`, `docs/components.md`, `docs/hooks.md`, `docs/architecture.md`, and `docs/sdd/README.md` updated.
 
 ### Verification Commands (Required Across Phase 8 PRs)
 ```bash

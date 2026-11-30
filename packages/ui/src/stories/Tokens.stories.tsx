@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Living showcase of `@minieshop/ui` CSS-first `light-dark()` semantic tokens, status scales, adaptive skeletons, elevation shadows, and typography.',
+          'Living showcase of `@luiquecruz/ui` CSS-first `light-dark()` semantic tokens, status scales, adaptive skeletons, elevation shadows, and typography.',
       },
     },
   },

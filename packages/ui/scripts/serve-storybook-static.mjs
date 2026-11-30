@@ -24,7 +24,7 @@ const MIME_TYPES = {
 
 if (!existsSync(resolve(staticDir, 'index.html'))) {
   throw new Error(
-    `Missing built Storybook directory at ${staticDir}. Run "pnpm --filter @minieshop/ui build-storybook" first.`,
+    `Missing built Storybook directory at ${staticDir}. Run "pnpm --filter @luiquecruz/ui build-storybook" first.`,
   );
 }
 

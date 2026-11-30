@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Badge } from '@minieshop/ui/badge';
-import { Button } from '@minieshop/ui/button';
-import { Container } from '@minieshop/ui/container';
-import { IconButton } from '@minieshop/ui/icon-button';
-import { Select } from '@minieshop/ui/select';
-import { cn } from '@minieshop/ui/tokens';
+import { Badge } from '@luiquecruz/ui/badge';
+import { Button } from '@luiquecruz/ui/button';
+import { Container } from '@luiquecruz/ui/container';
+import { IconButton } from '@luiquecruz/ui/icon-button';
+import { Select } from '@luiquecruz/ui/select';
+import { cn } from '@luiquecruz/ui/tokens';
 import { useCartBadge } from '../../hooks/useCart';
 import { useCurrency } from '../../hooks/useCurrency';
 import { useTheme, type ThemePreference } from '../../hooks/useTheme';

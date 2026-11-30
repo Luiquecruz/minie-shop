@@ -41,3 +41,9 @@ Two key technical constraints also shaped the setup:
 ### Trade-offs
 - Updating or verifying visual snapshots locally on macOS/Windows requires Docker Desktop (or Colima) running locally to invoke `mcr.microsoft.com/playwright:v1.65.1-noble`.
 - `react-docgen` parses single-file component prop definitions cleanly but requires keeping public prop interfaces readable in the component file (already our project standard).
+
+## Slice 6 Addendum — GitHub Packages Scope & Changesets Release Pipeline (2026-11-29)
+
+- **Resolved Registry Scope:** Aligned `packages/ui` to **`@luiquecruz/ui`** with `publishConfig.registry: "https://npm.pkg.github.com"` and `repository.url: "git+https://github.com/Luiquecruz/minie-shop.git"` so automated publishing uses GitHub Actions' built-in `GITHUB_TOKEN` with zero external registry secrets.
+- **Changesets SemVer Automation:** Added `@changesets/cli` (`.changeset/config.json` ignoring private `@minieshop/*` workspace packages), `packages/ui/CHANGELOG.md`, `packages/ui/README.md`, and `.github/workflows/release-ui.yml` (`changesets/action@v1` opening **Version Packages** PRs and publishing `@luiquecruz/ui` to GitHub Packages on merge).
+- **Cross-TypeScript Consumer Verification:** Added `packages/ui/scripts/check-consumer-types.mjs` (`pnpm --filter @luiquecruz/ui test:types:compat`), verifying compiled `dist/**/*.d.ts` exports against both `TypeScript 5.9.3` and `TypeScript 7.0.2` under both `NodeNext` and `Bundler` module resolution modes in CI (`ui.yml` and `release-ui.yml`).

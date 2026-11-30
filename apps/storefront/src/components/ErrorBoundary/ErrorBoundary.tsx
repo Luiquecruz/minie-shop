@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Button } from '@minieshop/ui/button';
-import * as Card from '@minieshop/ui/card';
+import { Button } from '@luiquecruz/ui/button';
+import * as Card from '@luiquecruz/ui/card';
 import { useI18n } from '../../i18n';
 
 export interface ErrorBoundaryFallbackProps {

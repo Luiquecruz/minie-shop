@@ -1,7 +1,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ==========================================================================
-   @minieshop/ui — Two-Tier Semantic Design Tokens (Baseline 2024+)
+   @luiquecruz/ui — Two-Tier Semantic Design Tokens (Baseline 2024+)
    Tier 1: Raw light-dark() values -> Tier 2: Semantic tokens -> @theme inline
    Canonical theme selector: html[data-theme="light" | "dark"]
    ========================================================================== */
