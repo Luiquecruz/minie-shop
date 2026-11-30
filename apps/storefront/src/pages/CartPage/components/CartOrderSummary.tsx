@@ -1,8 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert } from '@minieshop/ui/alert';
-import { Button } from '@minieshop/ui/button';
-import { Skeleton } from '@minieshop/ui/skeleton';
+import { Alert } from '@luiquecruz/ui/alert';
+import { Button } from '@luiquecruz/ui/button';
+import { Skeleton } from '@luiquecruz/ui/skeleton';
 import { useCartSummaryState } from '../../../hooks/useCart';
 import { useCurrency } from '../../../hooks/useCurrency';
 import { useI18n } from '../../../i18n';

@@ -14,8 +14,8 @@
     "metrics": "node scripts/metrics/run-metrics.mjs"
   },
   "dependencies": {
+    "@luiquecruz/ui": "workspace:*",
     "@minieshop/contracts": "workspace:*",
-    "@minieshop/ui": "workspace:*",
     "@reduxjs/toolkit": "^2.13.0",
     "@tanstack/react-query": "^5.108.2",
     "react": "^19.3.1",

@@ -29,7 +29,7 @@ flowchart LR
     CFG["@minieshop/config\ntsconfig.{base,node,web}, ESLint, Prettier"]
     CTR["@minieshop/contracts\nZod v4 (.strict server / .strip client)"]
     EML["@minieshop/email\nReact Email"]
-    UI["@minieshop/ui\nCSS-first light-dark() tokens, Storybook 10 + MCP & RSC-safe ESM"]
+    UI["@luiquecruz/ui\nCSS-first light-dark() tokens, Storybook 10 + MCP,\nRSC-safe ESM & GitHub Packages"]
   end
 
   HTTP --> CAT
@@ -130,7 +130,7 @@ flowchart TD
 - **Composition Root & Context (`src/main.tsx`, `src/context/`):** Instantiates `HttpProductRepository` at app boot and injects it via `ProductRepositoryProvider` (zero concrete infrastructure import inside `context/`).
 - **Hooks & Server State (`src/query/`, `src/hooks/`):** Domain facades (`useCart`, `useCartActions`, `useCurrency`, `useTheme`, `useFavorites`, `useProducts`, `useSearch`, `useRecommendations`, `useCombobox`, `useInView`, `useDevChaos`, `useDebounce`).
 - **Client State (`src/store/`):** Pure `cartSlice` (frozen in Phase 7) and pure `currencySlice`, memoized `createSelector` derivations (`cartSelectors.ts`), and `createListenerMiddleware` persistence (`cartStorage.ts`, `currencyStorage.ts`, including `applyCartQuote` persistence).
-- **UI, Accessibility & Styling (`src/layouts/`, `src/components/`, `src/pages/`, `src/index.css`):** Single `<main id="main-content">` + Skip Link in `RootLayout`, route & lazy-chunk `<ErrorBoundary>`, native `<dialog>` `MiniCart`, WAI-ARIA APG keyboard controls (`SearchBar`, `Dropdown`, PDP `Tabs`), and unified Tailwind CSS v4 semantic utilities backed by `@minieshop/ui/styles.css` (`light-dark()` tokens, `Baseline 2024+`, `html[data-theme]`, zero legacy `.css` files, `ADR-0024`, `ADR-0025`).
+- **UI, Accessibility & Styling (`src/layouts/`, `src/components/`, `src/pages/`, `src/index.css`):** Single `<main id="main-content">` + Skip Link in `RootLayout`, route & lazy-chunk `<ErrorBoundary>`, native `<dialog>` `MiniCart` (`@luiquecruz/ui/drawer`), WAI-ARIA APG keyboard controls (`SearchBar` + `@luiquecruz/ui/combobox`, `@luiquecruz/ui/dropdown`, PDP `@luiquecruz/ui/tabs`), and unified Tailwind CSS v4 semantic utilities backed by `@luiquecruz/ui/styles.css` (`light-dark()` tokens, `Baseline 2024+`, `html[data-theme]`, zero legacy `.css` files, `ADR-0024`, `ADR-0025`).
 
 ---
 

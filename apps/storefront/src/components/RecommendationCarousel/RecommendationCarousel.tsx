@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import type { ProductCardDTO } from '@minieshop/contracts';
-import { Alert } from '@minieshop/ui/alert';
-import * as Card from '@minieshop/ui/card';
-import * as Carousel from '@minieshop/ui/carousel';
-import { Skeleton } from '@minieshop/ui/skeleton';
+import { Alert } from '@luiquecruz/ui/alert';
+import * as Card from '@luiquecruz/ui/card';
+import * as Carousel from '@luiquecruz/ui/carousel';
+import { Skeleton } from '@luiquecruz/ui/skeleton';
 import { useI18n } from '../../i18n';
 import ProductCard from '../ProductCard/ProductCard';
 
@@ -22,7 +22,7 @@ export interface RecommendationCarouselProps {
 
 /**
  * Reusable accessible horizontal recommendation carousel (`R05.4`) composing
- * `@minieshop/ui/carousel`, `@minieshop/ui/skeleton`, and `@minieshop/ui/alert`.
+ * `@luiquecruz/ui/carousel`, `@luiquecruz/ui/skeleton`, and `@luiquecruz/ui/alert`.
  * - Zero-CLS loading skeleton and silent collapse on empty results or production errors.
  */
 export function RecommendationCarousel({

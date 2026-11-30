@@ -7,7 +7,7 @@ import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { Dropdown } from '@minieshop/ui/dropdown';
+import { Dropdown } from '@luiquecruz/ui/dropdown';
 import { AppRoutes } from '../../App';
 import ErrorBoundary from '../../components/ErrorBoundary/ErrorBoundary';
 import { ProductRepositoryProvider } from '../../context/ProductRepositoryProvider';

@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@minieshop/ui/styles.css";
+@import "@luiquecruz/ui/styles.css";
 
 @layer base {
   html {

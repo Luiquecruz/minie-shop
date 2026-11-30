@@ -11,7 +11,7 @@ export interface FieldControlProps {
   'aria-describedby'?: string;
   /** Present and `true` only when `error` is rendered. */
   'aria-invalid'?: true;
-  /** Convenience boolean matching `Boolean(error)` for `@minieshop/ui` controls. */
+  /** Convenience boolean matching `Boolean(error)` for `@luiquecruz/ui` controls. */
   invalid: boolean;
   /** Propagates `required` to the underlying form control. */
   required?: boolean;

@@ -1,9 +1,9 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert } from '@minieshop/ui/alert';
-import { Button } from '@minieshop/ui/button';
-import { Skeleton } from '@minieshop/ui/skeleton';
-import { Spinner } from '@minieshop/ui/spinner';
+import { Alert } from '@luiquecruz/ui/alert';
+import { Button } from '@luiquecruz/ui/button';
+import { Skeleton } from '@luiquecruz/ui/skeleton';
+import { Spinner } from '@luiquecruz/ui/spinner';
 import {
   resolveMaxStock,
   useCartActions,

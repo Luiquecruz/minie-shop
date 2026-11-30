@@ -1,0 +1,83 @@
+name: Release Design System UI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.changeset/**'
+      - 'packages/ui/**'
+      - 'packages/config/**'
+      - '.github/workflows/release-ui.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: release-ui-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+
+jobs:
+  release-ui:
+    name: Version or Publish @luiquecruz/ui (GitHub Packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js with GitHub Packages registry
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@luiquecruz'
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run pre-release quality, publint, RSC, and TS 5.9/7.0 checks
+        run: |
+          pnpm --filter @luiquecruz/ui lint
+          pnpm --filter @luiquecruz/ui typecheck
+          pnpm --filter @luiquecruz/ui build
+          pnpm --filter @luiquecruz/ui lint:pkg
+          pnpm --filter @luiquecruz/ui test:types:compat
+          pnpm --filter @luiquecruz/ui test
+
+      - name: Verify publish tarball excludes Storybook and test files
+        run: |
+          TARBALL_LIST="$(pnpm --filter @luiquecruz/ui pack --dry-run 2>&1)"
+          echo "$TARBALL_LIST"
+          if ! echo "$TARBALL_LIST" | grep -Eq '^dist/index\.js$'; then
+            echo "Expected dist/index.js in @luiquecruz/ui tarball listing"
+            exit 1
+          fi
+          if echo "$TARBALL_LIST" | grep -Eq '(\.storybook/|storybook-static/|visual/|\.stories\.|\.test\.)'; then
+            echo "Unexpected Storybook or test files found in @luiquecruz/ui tarball"
+            exit 1
+          fi
+
+      - name: Create Version Packages PR or publish @luiquecruz/ui to GitHub Packages
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: pnpm run version-packages
+          publish: pnpm run release:ui
+          title: 'chore(ui): version packages'
+          commit: 'chore(ui): version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

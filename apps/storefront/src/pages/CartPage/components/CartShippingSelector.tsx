@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import { Skeleton } from '@minieshop/ui/skeleton';
-import { cn } from '@minieshop/ui/tokens';
+import { Skeleton } from '@luiquecruz/ui/skeleton';
+import { cn } from '@luiquecruz/ui/tokens';
 import { useCartActions, useCartShippingState } from '../../../hooks/useCart';
 import { useCurrency } from '../../../hooks/useCurrency';
 import { useI18n } from '../../../i18n';

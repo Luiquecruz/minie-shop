@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge } from '@minieshop/ui/badge';
-import { Button } from '@minieshop/ui/button';
+import { Badge } from '@luiquecruz/ui/badge';
+import { Button } from '@luiquecruz/ui/button';
 import { useCartActions, useCartPageMeta } from '../../../hooks/useCart';
 import { useI18n } from '../../../i18n';
 

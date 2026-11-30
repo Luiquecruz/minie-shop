@@ -1,11 +1,19 @@
 {
-  "name": "@minieshop/ui",
+  "name": "@luiquecruz/ui",
   "version": "0.1.0",
-  "private": true,
   "description": "Standalone, app-agnostic, RSC-ready Design System tokens and accessible React 19 primitives for Progressive Minie Shop.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Luiquecruz/minie-shop.git",
+    "directory": "packages/ui"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "type": "module",
   "sideEffects": ["**/*.css"],
-  "files": ["dist"],
+  "files": ["dist", "CHANGELOG.md"],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -91,6 +99,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "oxlint",
     "lint:pkg": "publint --strict",
+    "test:types:compat": "node scripts/check-consumer-types.mjs",
     "test": "vitest run --project unit",
     "test:watch": "vitest --project unit",
     "test:storybook": "vitest run --project storybook-light --project storybook-dark",

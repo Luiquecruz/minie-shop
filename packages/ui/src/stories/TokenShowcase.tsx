@@ -13,7 +13,7 @@ import {
 export type TokenShowcaseSection = 'colors' | 'status' | 'skeletons' | 'elevation' | 'typography';
 
 /**
- * Props for the `@minieshop/ui` Design Token Showcase component.
+ * Props for the `@luiquecruz/ui` Design Token Showcase component.
  */
 export interface TokenShowcaseProps {
   /** Which token category to render in the showcase. */
@@ -131,7 +131,7 @@ const ELEVATION_CARDS = [
 ] as const;
 
 /**
- * Interactive documentation showcase for `@minieshop/ui` CSS-first `light-dark()` semantic tokens.
+ * Interactive documentation showcase for `@luiquecruz/ui` CSS-first `light-dark()` semantic tokens.
  */
 export function TokenShowcase({ section, className }: TokenShowcaseProps) {
   if (section === 'colors') {
@@ -338,7 +338,7 @@ export function TokenShowcase({ section, className }: TokenShowcaseProps) {
           and token labels rendered on primary surfaces.
         </p>
         <p className="font-mono text-sm text-fg-heading">
-          Monospace (--font-mono): R$ 1.299,00 | @minieshop/ui/tokens
+          Monospace (--font-mono): R$ 1.299,00 | @luiquecruz/ui/tokens
         </p>
       </div>
     </section>

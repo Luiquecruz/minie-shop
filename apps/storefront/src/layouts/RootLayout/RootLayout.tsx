@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Container } from '@minieshop/ui/container';
+import { Container } from '@luiquecruz/ui/container';
 import ErrorBoundary from '../../components/ErrorBoundary/ErrorBoundary';
 import Navbar from '../../components/Navbar/Navbar';
 import MiniCart from '../../components/MiniCart/MiniCart';

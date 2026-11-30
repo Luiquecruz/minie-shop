@@ -13,13 +13,17 @@
     "test": "turbo run test",
     "dev:storefront": "turbo run dev --filter=@minieshop/storefront",
     "dev:api": "turbo run dev --filter=@minieshop/api",
-    "storybook": "pnpm --filter @minieshop/ui storybook",
-    "build-storybook": "pnpm --filter @minieshop/ui build-storybook",
-    "test:storybook": "pnpm --filter @minieshop/ui test:storybook",
-    "test:visual": "pnpm --filter @minieshop/ui test:visual",
-    "test:visual:update": "pnpm --filter @minieshop/ui test:visual:update"
+    "storybook": "pnpm --filter @luiquecruz/ui storybook",
+    "build-storybook": "pnpm --filter @luiquecruz/ui build-storybook",
+    "test:storybook": "pnpm --filter @luiquecruz/ui test:storybook",
+    "test:visual": "pnpm --filter @luiquecruz/ui test:visual",
+    "test:visual:update": "pnpm --filter @luiquecruz/ui test:visual:update",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --no-frozen-lockfile",
+    "release:ui": "pnpm --filter @luiquecruz/ui build && changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "turbo": "2.11.13"
   }
 }

@@ -13,7 +13,7 @@ export const RESOLVED_THEMES = ['light', 'dark'] as const;
 export type ResolvedTheme = (typeof RESOLVED_THEMES)[number];
 
 /**
- * Semantic status tones exposed across `@minieshop/ui` feedback primitives.
+ * Semantic status tones exposed across `@luiquecruz/ui` feedback primitives.
  */
 export const STATUS_TONES = ['info', 'success', 'warning', 'danger'] as const;
 export type StatusTone = (typeof STATUS_TONES)[number];
@@ -24,7 +24,7 @@ export type StatusTone = (typeof STATUS_TONES)[number];
 export const CONTAINER_MAX_WIDTH_PX = 1280 as const;
 
 /**
- * Semantic CSS custom property inventory backed by CSS `light-dark()` in `@minieshop/ui/tokens.css`.
+ * Semantic CSS custom property inventory backed by CSS `light-dark()` in `@luiquecruz/ui/tokens.css`.
  */
 export const SEMANTIC_COLOR_TOKENS = {
   brand: {
@@ -85,7 +85,7 @@ export const SEMANTIC_COLOR_TOKENS = {
 } as const;
 
 /**
- * Semantic elevation shadow custom properties defined in `@minieshop/ui/tokens.css`.
+ * Semantic elevation shadow custom properties defined in `@luiquecruz/ui/tokens.css`.
  */
 export const ELEVATION_TOKENS = {
   cardSm: '--shadow-card-sm',
@@ -95,7 +95,7 @@ export const ELEVATION_TOKENS = {
 } as const;
 
 /**
- * Z-index layering scale custom properties defined in `@minieshop/ui/tokens.css`.
+ * Z-index layering scale custom properties defined in `@luiquecruz/ui/tokens.css`.
  */
 export const Z_INDEX_TOKENS = {
   stickyNav: '--z-sticky-nav',

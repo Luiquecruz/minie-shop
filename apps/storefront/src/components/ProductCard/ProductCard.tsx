@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProductCardDTO } from '@minieshop/contracts';
-import { Badge } from '@minieshop/ui/badge';
-import { Button } from '@minieshop/ui/button';
-import { IconButton } from '@minieshop/ui/icon-button';
-import { cn } from '@minieshop/ui/tokens';
+import { Badge } from '@luiquecruz/ui/badge';
+import { Button } from '@luiquecruz/ui/button';
+import { IconButton } from '@luiquecruz/ui/icon-button';
+import { cn } from '@luiquecruz/ui/tokens';
 import { useCartActions } from '../../hooks/useCart';
 import { useFavorites } from '../../hooks/useFavorites';
 import { useI18n } from '../../i18n';

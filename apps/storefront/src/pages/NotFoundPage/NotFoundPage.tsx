@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { Badge } from '@minieshop/ui/badge';
-import { Button } from '@minieshop/ui/button';
-import * as Card from '@minieshop/ui/card';
-import { Container } from '@minieshop/ui/container';
+import { Badge } from '@luiquecruz/ui/badge';
+import { Button } from '@luiquecruz/ui/button';
+import * as Card from '@luiquecruz/ui/card';
+import { Container } from '@luiquecruz/ui/container';
 import { useI18n } from '../../i18n';
 
 export interface NotFoundPageProps {
