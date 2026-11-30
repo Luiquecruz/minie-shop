@@ -1,6 +1,6 @@
 {
   "name": "@luiquecruz/ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standalone, app-agnostic, RSC-ready Design System tokens and accessible React 19 primitives for Progressive Minie Shop.",
   "license": "MIT",
   "repository": {
