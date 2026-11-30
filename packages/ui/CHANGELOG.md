@@ -1,5 +1,11 @@
 # @luiquecruz/ui
 
+## 0.1.1
+
+### Patch Changes
+
+- 1e41808: Align package scope to `@luiquecruz/ui` for GitHub Packages (`https://npm.pkg.github.com`) and enable automated Changesets SemVer releases with cross-TypeScript (`5.9.3` & `7.0.2`) consumer type validation.
+
 ## 0.1.0
 
 ### Minor Changes
