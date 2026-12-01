@@ -346,6 +346,10 @@ services:
           path: ../apps/storefront/package.json
         - action: rebuild
           path: ../packages/contracts/src
+        - action: rebuild
+          path: ../packages/ui/package.json
+        - action: rebuild
+          path: ../packages/ui/src
 
   embeddings:
     profiles: ['ai']

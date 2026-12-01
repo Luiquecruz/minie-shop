@@ -13,6 +13,8 @@
     "test": "turbo run test",
     "dev:storefront": "turbo run dev --filter=@minieshop/storefront",
     "dev:api": "turbo run dev --filter=@minieshop/api",
+    "docker:restart": "make -C infra restart",
+    "docker:restart:ai": "make -C infra restart-ai",
     "storybook": "pnpm --filter @luiquecruz/ui storybook",
     "build-storybook": "pnpm --filter @luiquecruz/ui build-storybook",
     "test:storybook": "pnpm --filter @luiquecruz/ui test:storybook",
