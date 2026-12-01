@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
-import type { ProductCardDTO } from '@minieshop/contracts';
+import type { ProductCardDTO } from '@minieshop/contracts/catalog/client';
 import { RecommendationCarousel } from '../../../components/RecommendationCarousel/RecommendationCarousel';
 import { getErrorCode } from '../../../domain/errors';
 import {

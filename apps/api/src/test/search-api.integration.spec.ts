@@ -13,9 +13,9 @@ import { DatabaseService } from '../database/database.service.js';
 import { products } from '../database/schema/index.js';
 import { CatalogService } from '../modules/catalog/index.js';
 import {
-  DeterministicFakeEmbeddingProvider,
+  type DeterministicFakeEmbeddingProvider,
   EMBEDDING_PROVIDER,
-  MeilisearchAdapter,
+  type MeilisearchAdapter,
   SEARCH_PORT,
   SearchService,
   buildProductEmbeddingText,

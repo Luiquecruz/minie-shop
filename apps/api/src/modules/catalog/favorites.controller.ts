@@ -7,6 +7,7 @@ import {
   productIdParamSchema,
 } from '@minieshop/contracts';
 import { applyNoStoreCache } from '../../common/http-cache.js';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { loadEnv } from '../../config/env.js';
 import type { RequestWithIdentity } from '../identity/index.js';
@@ -69,7 +70,11 @@ export class FavoritesController {
     @Res() reply: FastifyReply,
   ): Promise<void> {
     applyNoStoreCache(reply);
-    const { productId } = productIdParamSchema.parse({ productId: rawProductId });
+    const { productId } = parseInput(
+      productIdParamSchema,
+      { productId: rawProductId },
+      { schemaName: 'productIdParamSchema' },
+    );
     const customer = request.customerPrincipal;
     if (customer) {
       await this.catalogService.addFavoriteForCustomer(customer.customerId, productId);
@@ -88,7 +93,11 @@ export class FavoritesController {
     @Res() reply: FastifyReply,
   ): Promise<void> {
     applyNoStoreCache(reply);
-    const { productId } = productIdParamSchema.parse({ productId: rawProductId });
+    const { productId } = parseInput(
+      productIdParamSchema,
+      { productId: rawProductId },
+      { schemaName: 'productIdParamSchema' },
+    );
     const customer = request.customerPrincipal;
     if (customer) {
       await this.catalogService.removeFavoriteForCustomer(customer.customerId, productId);

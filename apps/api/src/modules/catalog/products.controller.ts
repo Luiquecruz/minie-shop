@@ -7,6 +7,7 @@ import {
   productSlugParamSchema,
 } from '@minieshop/contracts';
 import { sendWithPublicCache } from '../../common/http-cache.js';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { parseCurrencyQueryParam } from './catalog-query.js';
 import { CatalogService } from './catalog.service.js';
@@ -40,7 +41,11 @@ export class ProductsController {
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { slug } = productSlugParamSchema.parse({ slug: rawSlug });
+    const { slug } = parseInput(
+      productSlugParamSchema,
+      { slug: rawSlug },
+      { schemaName: 'productSlugParamSchema' },
+    );
     const rawQuery = (request.query ?? {}) as Record<string, unknown>;
     const currency = parseCurrencyQueryParam(rawQuery);
     const detail = await this.catalogService.getProductBySlug(slug, currency);

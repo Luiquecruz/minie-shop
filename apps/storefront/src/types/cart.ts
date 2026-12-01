@@ -3,7 +3,8 @@ import type {
   MoneyDTO,
   ProductCardDTO,
   ProductDetailDTO,
-} from '@minieshop/contracts';
+  ShippingMethodCode,
+} from '@minieshop/contracts/catalog/client';
 
 /**
  * Product payload accepted by `addToCart` (either catalog card or PDP detail).
@@ -41,7 +42,7 @@ export type AddToCartPayload =
 /**
  * Supported shipping method identifiers for CartPage.
  */
-export type ShippingMethodId = 'standard' | 'express' | 'pickup';
+export type ShippingMethodId = ShippingMethodCode;
 
 /**
  * Shipping option metadata priced in integer BRL cents.

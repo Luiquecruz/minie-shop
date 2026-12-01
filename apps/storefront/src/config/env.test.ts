@@ -16,7 +16,7 @@ describe('parseStorefrontEnv', () => {
   it('throws a clear fast-fail error when VITE_API_URL is invalid or non-HTTP', () => {
     expect(() =>
       parseStorefrontEnv({ VITE_API_URL: 'not-a-url' }),
-    ).toThrow(/VITE_API_URL/);
+    ).toThrow(/→ at VITE_API_URL/);
 
     expect(() =>
       parseStorefrontEnv({ VITE_API_URL: 'ftp://localhost:3001' }),

@@ -3,7 +3,7 @@ import type {
   CartCrossSellResponseDTO,
   ProductRecommendationsResponseDTO,
   RecommendationType,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/recommendations/client';
 import { MAX_CROSS_SELL_PRODUCT_IDS } from '../domain/repositories/ProductRepository';
 import { FIVE_MINUTES_MS } from '../query/queryClient';
 import { queryKeys } from '../query/queryKeys';

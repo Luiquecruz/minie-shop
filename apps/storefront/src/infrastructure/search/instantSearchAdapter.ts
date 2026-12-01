@@ -1,8 +1,8 @@
 import type {
   ProductCardDTO,
-  SearchMode,
   SupportedCurrency,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/catalog/client';
+import type { SearchMode } from '@minieshop/contracts/search/client';
 import {
   MAX_SEARCH_LIMIT,
   MAX_SEARCH_OFFSET,
@@ -68,7 +68,7 @@ function buildEmptyResponse(
   query: string,
   page: number,
   hitsPerPage: number,
-  nbPages: number = 0,
+  nbPages = 0,
 ): StorefrontSearchResultItem {
   return {
     hits: [],
@@ -110,10 +110,10 @@ export function createStorefrontSearchClient(
       }
 
       const controller = new AbortController();
-      let resolveSuperseded!: () => void;
-      const settledBySuperseding = new Promise<void>((resolve) => {
-        resolveSuperseded = resolve;
-      });
+      const {
+        promise: settledBySuperseding,
+        resolve: resolveSuperseded,
+      } = Promise.withResolvers<void>();
       const currentRequest = {
         controller,
         settledBySuperseding,

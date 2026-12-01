@@ -1,4 +1,4 @@
-import type { MoneyDTO } from '@minieshop/contracts';
+import type { MoneyDTO } from '@minieshop/contracts/catalog/client';
 import { useCurrency } from '../../hooks/useCurrency';
 import { useI18n } from '../../i18n';
 import { cn } from '@luiquecruz/ui/tokens';

@@ -1,4 +1,4 @@
-import type { MoneyDTO, SupportedCurrency } from '@minieshop/contracts';
+import type { MoneyDTO, SupportedCurrency } from '@minieshop/contracts/catalog/client';
 
 const DEFAULT_LOCALE = 'pt-BR';
 const DEFAULT_CURRENCY: SupportedCurrency = 'BRL';

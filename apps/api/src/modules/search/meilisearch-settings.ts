@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+
+const synonymsSchema = z.record(z.string(), z.array(z.string()));
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const synonymsPath = resolve(currentDir, 'synonyms.pt.json');
@@ -25,7 +28,11 @@ export interface ProductsIndexSettings {
 
 export function loadPortugueseSynonyms(): Record<string, string[]> {
   const raw = readFileSync(synonymsPath, 'utf8');
-  return JSON.parse(raw) as Record<string, string[]>;
+  const parsed = synonymsSchema.safeParse(JSON.parse(raw) as unknown);
+  if (!parsed.success) {
+    throw new Error(`Invalid synonyms.pt.json:\n${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
 }
 
 export function buildProductsIndexSettings(options?: {

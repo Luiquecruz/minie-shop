@@ -1,5 +1,11 @@
 import type { ErrorCode, ErrorDetail } from '@minieshop/contracts';
-import type { ZodError } from 'zod';
+import type { z } from 'zod';
+
+export type ValidationLogSummary = {
+  schema?: string;
+  formErrors: string[];
+  fieldErrors: Record<string, string[] | undefined>;
+};
 
 export class AppHttpError extends Error {
   public readonly statusCode: number;
@@ -7,6 +13,7 @@ export class AppHttpError extends Error {
   public readonly details?: ErrorDetail[];
   public readonly headers?: Record<string, string>;
   public readonly internalMessage?: string;
+  public readonly validation?: ValidationLogSummary;
 
   constructor(params: {
     statusCode: number;
@@ -15,6 +22,7 @@ export class AppHttpError extends Error {
     details?: ErrorDetail[];
     headers?: Record<string, string>;
     internalMessage?: string;
+    validation?: ValidationLogSummary;
   }) {
     super(params.message);
     this.name = 'AppHttpError';
@@ -23,12 +31,15 @@ export class AppHttpError extends Error {
     this.details = params.details;
     this.headers = params.headers;
     this.internalMessage = params.internalMessage;
+    this.validation = params.validation;
   }
 }
 
-export function zodErrorToDetails(error: ZodError): ErrorDetail[] {
+export function zodErrorToDetails(error: {
+  issues: ReadonlyArray<z.core.$ZodIssue>;
+}): ErrorDetail[] {
   return error.issues.map((issue) => ({
-    path: issue.path.length > 0 ? issue.path.join('.') : '_root',
+    path: issue.path.length > 0 ? issue.path.map(String).join('.') : '_root',
     message: issue.message,
   }));
 }
@@ -36,12 +47,15 @@ export function zodErrorToDetails(error: ZodError): ErrorDetail[] {
 export function validationError(
   details: ErrorDetail[],
   message = 'Validation failed',
+  options?: { internalMessage?: string; validation?: ValidationLogSummary },
 ): AppHttpError {
   return new AppHttpError({
     statusCode: 400,
     code: 'VALIDATION_ERROR',
     message,
     details,
+    internalMessage: options?.internalMessage,
+    validation: options?.validation,
   });
 }
 

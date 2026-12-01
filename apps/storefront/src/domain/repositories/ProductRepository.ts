@@ -1,22 +1,27 @@
 import {
   MAX_PRICING_QUOTE_PRODUCT_IDS,
-  type CartCrossSellResponseDTO,
   type CategoriesResponseDTO,
   type FacetsDTO,
   type FavoriteCreatedResponseDTO,
   type FavoritesListResponseDTO,
   type PricingQuoteRequestDTO,
+  type PricingQuoteRequestInput,
   type PricingQuoteResponseDTO,
   type ProductDetailDTO,
   type ProductListResponseDTO,
-  type ProductRecommendationsResponseDTO,
   type ProductSort,
-  type RecommendationType,
-  type SearchRequestedMode,
-  type SearchResponseDTO,
-  type SearchSuggestResponseDTO,
   type SupportedCurrency,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/catalog/client';
+import type {
+  CartCrossSellResponseDTO,
+  ProductRecommendationsResponseDTO,
+  RecommendationType,
+} from '@minieshop/contracts/recommendations/client';
+import type {
+  SearchRequestedMode,
+  SearchResponseDTO,
+  SearchSuggestResponseDTO,
+} from '@minieshop/contracts/search/client';
 
 export const DEFAULT_SEARCH_LIMIT = 12;
 export const SEARCH_PAGE_SIZE = 24;
@@ -103,7 +108,7 @@ export interface ProductRepository {
   getCategories(signal?: AbortSignal): Promise<CategoriesResponseDTO>;
   getFacets(params?: FacetsParams, signal?: AbortSignal): Promise<FacetsDTO>;
   quotePricing(
-    request: PricingQuoteRequestDTO,
+    request: PricingQuoteRequestInput,
     signal?: AbortSignal,
   ): Promise<PricingQuoteResponseDTO>;
   getFavorites(signal?: AbortSignal): Promise<FavoritesListResponseDTO>;
@@ -169,6 +174,9 @@ export async function quotePricingInBatches(
   );
 
   const first = batchResponses[0];
+  if (!first) {
+    throw new Error('Expected at least one pricing quote batch response.');
+  }
   return {
     currency: first.currency,
     items: batchResponses.flatMap((batch) => batch.items),

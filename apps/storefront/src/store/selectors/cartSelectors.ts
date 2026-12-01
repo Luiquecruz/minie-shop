@@ -55,7 +55,9 @@ export const selectRecentCartProductIds = createSelector(
     const seen = new Set<string>();
     const recent: string[] = [];
     for (let i = items.length - 1; i >= 0; i -= 1) {
-      const id = items[i].id;
+      const item = items[i];
+      if (!item) continue;
+      const id = item.id;
       if (!seen.has(id)) {
         seen.add(id);
         recent.push(id);
@@ -150,7 +152,7 @@ export const selectCartShippingCost = createSelector(
     if (hasFreeShippingCoupon) return 0;
     if (shippingMethod === 'standard' && qualifiesForFreeStandard) return 0;
     const option = shippingOptions.find((opt) => opt.id === shippingMethod);
-    return option ? option.basePriceCents : shippingOptions[0].basePriceCents;
+    return option ? option.basePriceCents : (shippingOptions[0]?.basePriceCents ?? 0);
   },
 );
 

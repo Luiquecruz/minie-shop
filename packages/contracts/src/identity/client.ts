@@ -1,75 +1,91 @@
 import { z } from 'zod';
-import {
-  BRAZIL_UFS,
-  type AddressListResponseDTO,
-  type AddressResponseDTO,
-  type AuthCustomerResponseDTO,
-  type ChangePasswordResponseDTO,
-  type CsrfTokenResponseDTO,
-  type CustomerAddressDTO,
-  type CustomerProfileDTO,
-  type GenericAcceptedResponseDTO,
-  type ResetPasswordResponseDTO,
-  type VerifyEmailResponseDTO,
+import { BRAZIL_UFS } from '../primitives.js';
+import type {
+  AddressListResponseDTO,
+  AddressResponseDTO,
+  AuthCustomerResponseDTO,
+  BrazilUF,
+  ChangePasswordResponseDTO,
+  CsrfTokenResponseDTO,
+  CustomerAddressDTO,
+  CustomerProfileDTO,
+  GenericAcceptedResponseDTO,
+  ResetPasswordResponseDTO,
+  VerifyEmailResponseDTO,
 } from './public.js';
 
+export type {
+  AddressListResponseDTO,
+  AddressResponseDTO,
+  AuthCustomerResponseDTO,
+  BrazilUF,
+  ChangePasswordResponseDTO,
+  CsrfTokenResponseDTO,
+  CustomerAddressDTO,
+  CustomerProfileDTO,
+  GenericAcceptedResponseDTO,
+  ResetPasswordResponseDTO,
+  VerifyEmailResponseDTO,
+};
+
 /**
- * Tolerant client-side identity schemas (.strip()) sharing exact DTO types from
- * server-side .strict() contracts so additive API fields never break the UI.
+ * Tolerant client-side identity schemas (`z.object` strips unknown keys by default in Zod 4)
+ * enforcing exact DTO parity with server-side `.strict()` contracts so additive API fields
+ * never break the UI.
  */
 
-export const clientCustomerProfileDtoSchema: z.ZodType<CustomerProfileDTO> = z
-  .object({
-    id: z.string().uuid(),
-    email: z.string().email(),
+export const clientCustomerProfileDtoSchema = z.toZod<CustomerProfileDTO>()(
+  z.object({
+    id: z.uuid(),
+    email: z.email(),
     fullName: z.string().min(1),
     phone: z.string().nullable(),
     emailVerified: z.boolean(),
-    emailVerifiedAt: z.string().datetime().nullable(),
-    createdAt: z.string().datetime(),
-  })
-  .strip();
+    emailVerifiedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+  }),
+);
 
-export const clientGenericAcceptedResponseSchema: z.ZodType<GenericAcceptedResponseDTO> = z
-  .object({
+export const clientGenericAcceptedResponseSchema = z.toZod<GenericAcceptedResponseDTO>()(
+  z.object({
     accepted: z.literal(true),
     message: z.string(),
-  })
-  .strip();
+  }),
+);
 
-export const clientAuthCustomerResponseSchema: z.ZodType<AuthCustomerResponseDTO> = z
-  .object({
+export const clientAuthCustomerResponseSchema = z.toZod<AuthCustomerResponseDTO>()(
+  z.object({
     customer: clientCustomerProfileDtoSchema,
-  })
-  .strip();
+  }),
+);
 
-export const clientCsrfTokenResponseSchema: z.ZodType<CsrfTokenResponseDTO> = z
-  .object({
+export const clientCsrfTokenResponseSchema = z.toZod<CsrfTokenResponseDTO>()(
+  z.object({
     csrfToken: z.string().min(1),
-  })
-  .strip();
+  }),
+);
 
-export const clientVerifyEmailResponseSchema: z.ZodType<VerifyEmailResponseDTO> = z
-  .object({
+export const clientVerifyEmailResponseSchema = z.toZod<VerifyEmailResponseDTO>()(
+  z.object({
     verified: z.literal(true),
-  })
-  .strip();
+  }),
+);
 
-export const clientResetPasswordResponseSchema: z.ZodType<ResetPasswordResponseDTO> = z
-  .object({
+export const clientResetPasswordResponseSchema = z.toZod<ResetPasswordResponseDTO>()(
+  z.object({
     reset: z.literal(true),
-  })
-  .strip();
+  }),
+);
 
-export const clientChangePasswordResponseSchema: z.ZodType<ChangePasswordResponseDTO> = z
-  .object({
+export const clientChangePasswordResponseSchema = z.toZod<ChangePasswordResponseDTO>()(
+  z.object({
     changed: z.literal(true),
-  })
-  .strip();
+  }),
+);
 
-export const clientCustomerAddressDtoSchema: z.ZodType<CustomerAddressDTO> = z
-  .object({
-    id: z.string().uuid(),
+export const clientCustomerAddressDtoSchema = z.toZod<CustomerAddressDTO>()(
+  z.object({
+    id: z.uuid(),
     label: z.string().nullable(),
     recipientName: z.string().min(1),
     phone: z.string().nullable(),
@@ -82,19 +98,19 @@ export const clientCustomerAddressDtoSchema: z.ZodType<CustomerAddressDTO> = z
     state: z.enum(BRAZIL_UFS),
     country: z.literal('BR'),
     isDefault: z.boolean(),
-    createdAt: z.string().datetime(),
-    updatedAt: z.string().datetime(),
-  })
-  .strip();
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  }),
+);
 
-export const clientAddressResponseSchema: z.ZodType<AddressResponseDTO> = z
-  .object({
+export const clientAddressResponseSchema = z.toZod<AddressResponseDTO>()(
+  z.object({
     address: clientCustomerAddressDtoSchema,
-  })
-  .strip();
+  }),
+);
 
-export const clientAddressListResponseSchema: z.ZodType<AddressListResponseDTO> = z
-  .object({
+export const clientAddressListResponseSchema = z.toZod<AddressListResponseDTO>()(
+  z.object({
     items: z.array(clientCustomerAddressDtoSchema),
-  })
-  .strip();
+  }),
+);

@@ -15,6 +15,7 @@ import {
   verifyEmailRequestSchema,
   verifyEmailResponseSchema,
 } from '@minieshop/contracts';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { loadEnv } from '../../config/env.js';
 import { CsrfService } from './csrf.service.js';
@@ -44,7 +45,9 @@ export class CustomerAuthController {
     @Req() request: RequestWithIdentity,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = registerRequestSchema.parse(rawBody);
+    const body = parseInput(registerRequestSchema, rawBody, {
+      schemaName: 'registerRequestSchema',
+    });
     const result = await this.customerAuthService.register({
       email: body.email,
       password: body.password,
@@ -61,7 +64,9 @@ export class CustomerAuthController {
     @Req() request: RequestWithIdentity,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = loginRequestSchema.parse(rawBody);
+    const body = parseInput(loginRequestSchema, rawBody, {
+      schemaName: 'loginRequestSchema',
+    });
     const env = loadEnv();
     const cookieName = getSessionCookieName('customer', env.COOKIE_SECURE);
     const existingRawToken =
@@ -144,7 +149,9 @@ export class CustomerAuthController {
 
   @Post('auth/verify-email')
   async verifyEmail(@Body() rawBody: unknown, @Res() reply: FastifyReply): Promise<void> {
-    const body = verifyEmailRequestSchema.parse(rawBody);
+    const body = parseInput(verifyEmailRequestSchema, rawBody, {
+      schemaName: 'verifyEmailRequestSchema',
+    });
     const result = await this.customerAuthService.verifyEmail(body.token);
     const payload = parseOutput(verifyEmailResponseSchema, result);
     await reply.code(200).send(payload);
@@ -156,7 +163,9 @@ export class CustomerAuthController {
     @Req() request: RequestWithIdentity,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = resendVerificationRequestSchema.parse(rawBody);
+    const body = parseInput(resendVerificationRequestSchema, rawBody, {
+      schemaName: 'resendVerificationRequestSchema',
+    });
     const result = await this.customerAuthService.resendVerification({
       email: body.email,
       ipAddress: request.ip,
@@ -171,7 +180,9 @@ export class CustomerAuthController {
     @Req() request: RequestWithIdentity,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = forgotPasswordRequestSchema.parse(rawBody);
+    const body = parseInput(forgotPasswordRequestSchema, rawBody, {
+      schemaName: 'forgotPasswordRequestSchema',
+    });
     const result = await this.customerAuthService.forgotPassword({
       email: body.email,
       ipAddress: request.ip,
@@ -182,7 +193,9 @@ export class CustomerAuthController {
 
   @Post('auth/reset-password')
   async resetPassword(@Body() rawBody: unknown, @Res() reply: FastifyReply): Promise<void> {
-    const body = resetPasswordRequestSchema.parse(rawBody);
+    const body = parseInput(resetPasswordRequestSchema, rawBody, {
+      schemaName: 'resetPasswordRequestSchema',
+    });
     const result = await this.customerAuthService.resetPassword({
       token: body.token,
       newPassword: body.newPassword,
@@ -198,7 +211,9 @@ export class CustomerAuthController {
     @Body() rawBody: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = changePasswordRequestSchema.parse(rawBody);
+    const body = parseInput(changePasswordRequestSchema, rawBody, {
+      schemaName: 'changePasswordRequestSchema',
+    });
     const result = await this.customerAuthService.changePassword({
       customerId: customer.customerId,
       currentSessionId: customer.sessionId,

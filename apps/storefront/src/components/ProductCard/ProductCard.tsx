@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
-import type { ProductCardDTO } from '@minieshop/contracts';
+import type { ProductCardDTO } from '@minieshop/contracts/catalog/client';
 import { Badge } from '@luiquecruz/ui/badge';
 import { Button } from '@luiquecruz/ui/button';
 import { IconButton } from '@luiquecruz/ui/icon-button';

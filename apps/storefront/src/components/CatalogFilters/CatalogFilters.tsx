@@ -3,7 +3,7 @@ import type {
   CategoryDTO,
   FacetAttributeDTO,
   FacetsDTO,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/catalog/client';
 import { Badge } from '@luiquecruz/ui/badge';
 import { Button } from '@luiquecruz/ui/button';
 import { Input } from '@luiquecruz/ui/input';

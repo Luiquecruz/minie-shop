@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import type { ImageDTO } from '@minieshop/contracts';
+import type { ImageDTO } from '@minieshop/contracts/catalog/client';
 import { useI18n } from '../../i18n';
 import { cn } from '@luiquecruz/ui/tokens';
 

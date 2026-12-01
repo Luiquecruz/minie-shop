@@ -1,5 +1,4 @@
 import type {
-  CartCrossSellResponseDTO,
   CategoriesResponseDTO,
   CategoryDTO,
   FacetAttributeDTO,
@@ -7,19 +6,24 @@ import type {
   FacetsDTO,
   FavoriteCreatedResponseDTO,
   FavoritesListResponseDTO,
-  PricingQuoteRequestDTO,
+  PricingQuoteRequestInput,
   PricingQuoteResponseDTO,
   ProductCardDTO,
   ProductDetailDTO,
   ProductListResponseDTO,
-  ProductRecommendationsResponseDTO,
   ProductSort,
+  SupportedCurrency,
+} from '@minieshop/contracts/catalog/client';
+import type {
+  CartCrossSellResponseDTO,
+  ProductRecommendationsResponseDTO,
   RecommendationType,
+} from '@minieshop/contracts/recommendations/client';
+import type {
   SearchMode,
   SearchResponseDTO,
   SearchSuggestResponseDTO,
-  SupportedCurrency,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/search/client';
 import {
   DEFAULT_SEARCH_LIMIT,
   MAX_CROSS_SELL_PRODUCT_IDS,
@@ -595,7 +599,7 @@ export class MockProductRepository implements ProductRepository {
   }
 
   async quotePricing(
-    request: PricingQuoteRequestDTO,
+    request: PricingQuoteRequestInput,
     signal?: AbortSignal,
   ): Promise<PricingQuoteResponseDTO> {
     await sleepWithAbort(this.delayMs, signal);

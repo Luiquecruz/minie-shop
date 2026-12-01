@@ -197,23 +197,27 @@ export function selectDiverseCrossSell(params: {
     progressed = false;
 
     for (let i = 0; i < params.buckets.length && picked.length < params.limit; i++) {
-      if (countsPerBucket[i]! >= params.maxPerCategory) {
+      const count = countsPerBucket[i] ?? 0;
+      const bucket = params.buckets[i];
+      if (!bucket || count >= params.maxPerCategory) {
         continue;
       }
 
-      const bucket = params.buckets[i]!;
-      let cursor = cursors[i]!;
+      let cursor = cursors[i] ?? 0;
 
       while (cursor < bucket.candidates.length) {
-        const candidate = bucket.candidates[cursor]!;
+        const candidate = bucket.candidates[cursor];
         cursor += 1;
+        if (!candidate) {
+          continue;
+        }
         if (!seen.has(candidate.productId)) {
           seen.add(candidate.productId);
           picked.push({
             productId: candidate.productId,
             score: clampScore(candidate.score),
           });
-          countsPerBucket[i] = countsPerBucket[i]! + 1;
+          countsPerBucket[i] = count + 1;
           progressed = true;
           break;
         }

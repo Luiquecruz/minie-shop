@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { z } from 'zod';
 import { loadEnv, resolveMeiliApiKey } from '../../config/env.js';
 import { buildProductsIndexSettings } from './meilisearch-settings.js';
 import type {
@@ -10,28 +11,42 @@ import type {
   SearchSuggestHit,
 } from './search.port.js';
 
-interface MeiliTaskResponse {
-  taskUid?: number;
-  status?: string;
-  error?: { message?: string; code?: string };
-}
+const meiliTaskResponseSchema = z.object({
+  taskUid: z.number().optional(),
+  status: z.string().optional(),
+  error: z.object({ message: z.string().nullish(), code: z.string().nullish() }).nullish(),
+});
 
-interface MeiliSearchResponse {
-  hits: Array<{
-    id?: string;
-    slug?: string;
-    name?: string;
-    categoryNames?: string;
-    categoryPath?: string[];
-  }>;
-  estimatedTotalHits?: number;
-}
+const meiliSearchHitSchema = z.object({
+  id: z.string().optional(),
+  slug: z.string().optional(),
+  name: z.string().optional(),
+  categoryNames: z.string().nullish(),
+  categoryPath: z.array(z.string()).nullish(),
+});
 
-interface MeiliDocumentsListResponse {
-  results: Array<{ id: string }>;
-  total: number;
-  limit: number;
-  offset: number;
+const meiliSearchResponseSchema = z.object({
+  hits: z.array(meiliSearchHitSchema).default([]),
+  estimatedTotalHits: z.number().nullish(),
+});
+
+const meiliDocumentsListResponseSchema = z.object({
+  results: z.array(z.object({ id: z.string() })).default([]),
+  total: z.number().optional(),
+  limit: z.number().optional(),
+  offset: z.number().optional(),
+});
+
+const meiliHealthResponseSchema = z.object({
+  status: z.string().optional(),
+});
+
+function parseMeiliResponse<T>(schema: z.ZodType<T>, data: unknown, context: string): T {
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(`Unexpected Meilisearch ${context} payload:\n${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
 }
 
 export interface MeilisearchAdapterConfig {
@@ -53,10 +68,10 @@ export class MeilisearchAdapter implements SearchPort {
     this.indexUid = config?.indexUid ?? env.MEILI_INDEX_PRODUCTS;
   }
 
-  private async request<T>(
+  private async request(
     path: string,
     init?: RequestInit & { timeoutMs?: number },
-  ): Promise<{ status: number; data: T }> {
+  ): Promise<{ status: number; data: unknown }> {
     const timeoutMs = init?.timeoutMs ?? 5_000;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -79,7 +94,7 @@ export class MeilisearchAdapter implements SearchPort {
       });
 
       const text = await res.text();
-      const data = (text.length > 0 ? JSON.parse(text) : {}) as T;
+      const data: unknown = text.length > 0 ? (JSON.parse(text) as unknown) : {};
       return { status: res.status, data };
     } finally {
       clearTimeout(timer);
@@ -89,18 +104,19 @@ export class MeilisearchAdapter implements SearchPort {
   private async waitForTask(taskUid: number, timeoutMs = 30_000): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
-      const { status, data } = await this.request<MeiliTaskResponse>(`/tasks/${taskUid}`, {
+      const { status, data } = await this.request(`/tasks/${taskUid}`, {
         timeoutMs: Math.min(5_000, Math.max(500, deadline - Date.now())),
       });
       if (status !== 200) {
         throw new Error(`Meilisearch task status check failed (${status})`);
       }
-      if (data.status === 'succeeded') {
+      const task = parseMeiliResponse(meiliTaskResponseSchema, data, `task ${taskUid}`);
+      if (task.status === 'succeeded') {
         return;
       }
-      if (data.status === 'failed' || data.status === 'canceled') {
+      if (task.status === 'failed' || task.status === 'canceled') {
         throw new Error(
-          `Meilisearch task ${taskUid} ${data.status}: ${data.error?.message ?? 'unknown error'}`,
+          `Meilisearch task ${taskUid} ${task.status}: ${task.error?.message ?? 'unknown error'}`,
         );
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -144,51 +160,53 @@ export class MeilisearchAdapter implements SearchPort {
       };
     }
 
-    const { status, data } = await this.request<MeiliSearchResponse>(
-      `/indexes/${this.indexUid}/search`,
-      {
-        method: 'POST',
-        body: JSON.stringify(body),
-        timeoutMs: input.timeoutMs ?? 2_500,
-      },
-    );
+    const { status, data } = await this.request(`/indexes/${this.indexUid}/search`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      timeoutMs: input.timeoutMs ?? 2_500,
+    });
 
     if (status !== 200) {
       throw new Error(`Meilisearch search failed with status ${status}: ${JSON.stringify(data)}`);
     }
 
-    const ids = (data.hits ?? [])
+    const searchRes = parseMeiliResponse(meiliSearchResponseSchema, data, 'search');
+    const ids = searchRes.hits
       .map((hit) => hit.id)
       .filter((id): id is string => typeof id === 'string');
 
     return {
       ids,
-      estimatedTotal: Number(data.estimatedTotalHits ?? ids.length),
+      estimatedTotal: Number(searchRes.estimatedTotalHits ?? ids.length),
     };
   }
 
   async suggest(q: string, limit: number, timeoutMs = 1_500): Promise<SearchSuggestHit[]> {
-    const { status, data } = await this.request<MeiliSearchResponse>(
-      `/indexes/${this.indexUid}/search`,
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          q,
-          limit,
-          attributesToRetrieve: ['slug', 'name', 'categoryNames', 'categoryPath'],
-        }),
-        timeoutMs,
-      },
-    );
+    const { status, data } = await this.request(`/indexes/${this.indexUid}/search`, {
+      method: 'POST',
+      body: JSON.stringify({
+        q,
+        limit,
+        attributesToRetrieve: ['slug', 'name', 'categoryNames', 'categoryPath'],
+      }),
+      timeoutMs,
+    });
 
     if (status !== 200) {
       throw new Error(`Meilisearch suggest failed with status ${status}`);
     }
 
-    return (data.hits ?? [])
+    const searchRes = parseMeiliResponse(meiliSearchResponseSchema, data, 'suggest');
+    return searchRes.hits
       .filter(
-        (hit): hit is { slug: string; name: string; categoryNames?: string; categoryPath?: string[] } =>
-          typeof hit.slug === 'string' && typeof hit.name === 'string',
+        (
+          hit,
+        ): hit is {
+          slug: string;
+          name: string;
+          categoryNames?: string | null;
+          categoryPath?: string[] | null;
+        } => typeof hit.slug === 'string' && typeof hit.name === 'string',
       )
       .map((hit) => {
         const parts = (hit.categoryNames ?? '')
@@ -215,21 +233,19 @@ export class MeilisearchAdapter implements SearchPort {
       return;
     }
 
-    const { status, data } = await this.request<MeiliTaskResponse>(
-      `/indexes/${this.indexUid}/documents?primaryKey=id`,
-      {
-        method: 'POST',
-        body: JSON.stringify(docs),
-        timeoutMs: options?.timeoutMs ?? 15_000,
-      },
-    );
+    const { status, data } = await this.request(`/indexes/${this.indexUid}/documents?primaryKey=id`, {
+      method: 'POST',
+      body: JSON.stringify(docs),
+      timeoutMs: options?.timeoutMs ?? 15_000,
+    });
 
-    if (status !== 202 || data.taskUid === undefined) {
+    const task = status === 202 ? parseMeiliResponse(meiliTaskResponseSchema, data, 'upsert') : null;
+    if (!task || task.taskUid === undefined) {
       throw new Error(`Meilisearch upsert failed (${status}): ${JSON.stringify(data)}`);
     }
 
     if (options?.waitForTask !== false) {
-      await this.waitForTask(data.taskUid, options?.timeoutMs ?? 30_000);
+      await this.waitForTask(task.taskUid, options?.timeoutMs ?? 30_000);
     }
   }
 
@@ -241,21 +257,19 @@ export class MeilisearchAdapter implements SearchPort {
       return;
     }
 
-    const { status, data } = await this.request<MeiliTaskResponse>(
-      `/indexes/${this.indexUid}/documents/delete-batch`,
-      {
-        method: 'POST',
-        body: JSON.stringify(ids),
-        timeoutMs: options?.timeoutMs ?? 15_000,
-      },
-    );
+    const { status, data } = await this.request(`/indexes/${this.indexUid}/documents/delete-batch`, {
+      method: 'POST',
+      body: JSON.stringify(ids),
+      timeoutMs: options?.timeoutMs ?? 15_000,
+    });
 
-    if (status !== 202 || data.taskUid === undefined) {
+    const task = status === 202 ? parseMeiliResponse(meiliTaskResponseSchema, data, 'delete') : null;
+    if (!task || task.taskUid === undefined) {
       throw new Error(`Meilisearch delete failed (${status}): ${JSON.stringify(data)}`);
     }
 
     if (options?.waitForTask !== false) {
-      await this.waitForTask(data.taskUid, options?.timeoutMs ?? 30_000);
+      await this.waitForTask(task.taskUid, options?.timeoutMs ?? 30_000);
     }
   }
 
@@ -267,17 +281,21 @@ export class MeilisearchAdapter implements SearchPort {
     const tempIndexUid = `${this.indexUid}_reindex_${Date.now()}`;
 
     // 1. Create temporary index
-    const createRes = await this.request<MeiliTaskResponse>('/indexes', {
+    const createRes = await this.request('/indexes', {
       method: 'POST',
       body: JSON.stringify({ uid: tempIndexUid, primaryKey: 'id' }),
       timeoutMs,
     });
-    if (createRes.status !== 202 || createRes.data.taskUid === undefined) {
+    const createTask =
+      createRes.status === 202
+        ? parseMeiliResponse(meiliTaskResponseSchema, createRes.data, 'create index')
+        : null;
+    if (!createTask || createTask.taskUid === undefined) {
       throw new Error(
         `Failed to create temp index "${tempIndexUid}": ${JSON.stringify(createRes.data)}`,
       );
     }
-    await this.waitForTask(createRes.data.taskUid, timeoutMs);
+    await this.waitForTask(createTask.taskUid, timeoutMs);
 
     try {
       // 2. Apply identical settings to temporary index
@@ -285,20 +303,21 @@ export class MeilisearchAdapter implements SearchPort {
         embedderName: options?.embedderName,
         embedderDimensions: options?.embedderDimensions,
       });
-      const settingsRes = await this.request<MeiliTaskResponse>(
-        `/indexes/${tempIndexUid}/settings`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify(settings),
-          timeoutMs,
-        },
-      );
-      if (settingsRes.status !== 202 || settingsRes.data.taskUid === undefined) {
+      const settingsRes = await this.request(`/indexes/${tempIndexUid}/settings`, {
+        method: 'PATCH',
+        body: JSON.stringify(settings),
+        timeoutMs,
+      });
+      const settingsTask =
+        settingsRes.status === 202
+          ? parseMeiliResponse(meiliTaskResponseSchema, settingsRes.data, 'update settings')
+          : null;
+      if (!settingsTask || settingsTask.taskUid === undefined) {
         throw new Error(
           `Failed to apply settings to temp index: ${JSON.stringify(settingsRes.data)}`,
         );
       }
-      await this.waitForTask(settingsRes.data.taskUid, timeoutMs);
+      await this.waitForTask(settingsTask.taskUid, timeoutMs);
 
       // 3. Stream batches into temporary index
       let indexedCount = 0;
@@ -306,55 +325,71 @@ export class MeilisearchAdapter implements SearchPort {
         if (batch.length === 0) {
           continue;
         }
-        const addRes = await this.request<MeiliTaskResponse>(
-          `/indexes/${tempIndexUid}/documents?primaryKey=id`,
-          {
-            method: 'POST',
-            body: JSON.stringify(batch),
-            timeoutMs,
-          },
-        );
-        if (addRes.status !== 202 || addRes.data.taskUid === undefined) {
+        const addRes = await this.request(`/indexes/${tempIndexUid}/documents?primaryKey=id`, {
+          method: 'POST',
+          body: JSON.stringify(batch),
+          timeoutMs,
+        });
+        const addTask =
+          addRes.status === 202
+            ? parseMeiliResponse(meiliTaskResponseSchema, addRes.data, 'add batch')
+            : null;
+        if (!addTask || addTask.taskUid === undefined) {
           throw new Error(`Failed to add batch to temp index: ${JSON.stringify(addRes.data)}`);
         }
-        await this.waitForTask(addRes.data.taskUid, timeoutMs);
+        await this.waitForTask(addTask.taskUid, timeoutMs);
         indexedCount += batch.length;
       }
 
       // 4. Ensure target index exists before atomic swap
-      const targetCheck = await this.request<Record<string, unknown>>(
-        `/indexes/${this.indexUid}`,
-        { timeoutMs },
-      );
+      const targetCheck = await this.request(`/indexes/${this.indexUid}`, { timeoutMs });
       if (targetCheck.status === 404) {
-        const createTarget = await this.request<MeiliTaskResponse>('/indexes', {
+        const createTarget = await this.request('/indexes', {
           method: 'POST',
           body: JSON.stringify({ uid: this.indexUid, primaryKey: 'id' }),
           timeoutMs,
         });
-        if (createTarget.status === 202 && createTarget.data.taskUid !== undefined) {
-          await this.waitForTask(createTarget.data.taskUid, timeoutMs);
+        if (createTarget.status === 202) {
+          const targetTask = parseMeiliResponse(
+            meiliTaskResponseSchema,
+            createTarget.data,
+            'create target index',
+          );
+          if (targetTask.taskUid !== undefined) {
+            await this.waitForTask(targetTask.taskUid, timeoutMs);
+          }
         }
       }
 
       // 5. Atomic swap
-      const swapRes = await this.request<MeiliTaskResponse>('/swap-indexes', {
+      const swapRes = await this.request('/swap-indexes', {
         method: 'POST',
         body: JSON.stringify([{ indexes: [this.indexUid, tempIndexUid] }]),
         timeoutMs,
       });
-      if (swapRes.status !== 202 || swapRes.data.taskUid === undefined) {
+      const swapTask =
+        swapRes.status === 202
+          ? parseMeiliResponse(meiliTaskResponseSchema, swapRes.data, 'swap indexes')
+          : null;
+      if (!swapTask || swapTask.taskUid === undefined) {
         throw new Error(`Failed to swap indexes: ${JSON.stringify(swapRes.data)}`);
       }
-      await this.waitForTask(swapRes.data.taskUid, timeoutMs);
+      await this.waitForTask(swapTask.taskUid, timeoutMs);
 
       // 6. Delete swapped-out temporary index
-      const deleteRes = await this.request<MeiliTaskResponse>(`/indexes/${tempIndexUid}`, {
+      const deleteRes = await this.request(`/indexes/${tempIndexUid}`, {
         method: 'DELETE',
         timeoutMs,
       });
-      if (deleteRes.status === 202 && deleteRes.data.taskUid !== undefined) {
-        await this.waitForTask(deleteRes.data.taskUid, timeoutMs);
+      if (deleteRes.status === 202) {
+        const deleteTask = parseMeiliResponse(
+          meiliTaskResponseSchema,
+          deleteRes.data,
+          'delete temp index',
+        );
+        if (deleteTask.taskUid !== undefined) {
+          await this.waitForTask(deleteTask.taskUid, timeoutMs);
+        }
       }
 
       return {
@@ -377,7 +412,7 @@ export class MeilisearchAdapter implements SearchPort {
     let offset = 0;
 
     while (true) {
-      const { status, data } = await this.request<MeiliDocumentsListResponse>(
+      const { status, data } = await this.request(
         `/indexes/${this.indexUid}/documents?fields=id&limit=${limit}&offset=${offset}`,
         { timeoutMs: 10_000 },
       );
@@ -389,7 +424,12 @@ export class MeilisearchAdapter implements SearchPort {
         throw new Error(`Failed to list Meilisearch documents (${status})`);
       }
 
-      const batch = data.results ?? [];
+      const listRes = parseMeiliResponse(
+        meiliDocumentsListResponseSchema,
+        data,
+        'list documents',
+      );
+      const batch = listRes.results;
       for (const doc of batch) {
         ids.push(doc.id);
       }
@@ -405,8 +445,12 @@ export class MeilisearchAdapter implements SearchPort {
 
   async health(timeoutMs = 1_500): Promise<boolean> {
     try {
-      const { status, data } = await this.request<{ status?: string }>('/health', { timeoutMs });
-      return status === 200 && data.status === 'available';
+      const { status, data } = await this.request('/health', { timeoutMs });
+      if (status !== 200) {
+        return false;
+      }
+      const parsed = meiliHealthResponseSchema.safeParse(data);
+      return parsed.success && parsed.data.status === 'available';
     } catch {
       return false;
     }

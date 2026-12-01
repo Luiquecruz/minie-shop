@@ -7,11 +7,16 @@ const storefrontEnvSchema = z.object({
         'Missing required environment variable VITE_API_URL (e.g. http://localhost:3001).',
     })
     .trim()
-    .min(1, 'VITE_API_URL cannot be empty.')
-    .url('VITE_API_URL must be a valid HTTP(S) URL (e.g. http://localhost:3001).')
+    .min(1, { error: 'VITE_API_URL cannot be empty.' })
+    .pipe(
+      z.url({
+        error:
+          'VITE_API_URL must be a valid HTTP(S) URL (e.g. http://localhost:3001).',
+      }),
+    )
     .refine(
       (value) => value.startsWith('http://') || value.startsWith('https://'),
-      'VITE_API_URL must use http:// or https:// protocol.',
+      { error: 'VITE_API_URL must use http:// or https:// protocol.' },
     )
     .transform((value) => value.replace(/\/+$/, '')),
 });
@@ -39,10 +44,9 @@ export function parseStorefrontEnv(
 
   const parsed = storefrontEnvSchema.safeParse(input);
   if (!parsed.success) {
-    const details = parsed.error.issues
-      .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
-      .join('; ');
-    throw new Error(`[StorefrontEnv] Invalid environment configuration: ${details}`);
+    throw new Error(
+      `[StorefrontEnv] Invalid environment configuration:\n${z.prettifyError(parsed.error)}`,
+    );
   }
 
   return parsed.data;

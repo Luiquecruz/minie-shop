@@ -18,7 +18,7 @@ Framework-free contracts and helpers enforced by Oxlint (`domain/` cannot import
   - `getFavorites(signal?)` (`GET /favorites`)
   - `addFavorite(productId, signal?)` (`POST /favorites/:productId`)
   - `removeFavorite(productId, signal?)` (`DELETE /favorites/:productId`)
-  - `quoteCart(request, signal?)` (`POST /pricing/quote`)
+  - `quotePricing(request: PricingQuoteRequestInput, signal?)` (`POST /pricing/quote`)
   - `searchProducts(params, signal?)` (`GET /search` with `?currency=`)
   - `suggestProducts(params, signal?)` (`GET /search/suggest` returning `categorySlug`)
   - `getProductRecommendations(params, signal?)` (`GET /products/:slug/recommendations`)
@@ -30,11 +30,11 @@ Framework-free contracts and helpers enforced by Oxlint (`domain/` cannot import
 ## 2. Infrastructure Layer (`apps/storefront/src/infrastructure/`)
 
 - **HTTP Transport (`src/infrastructure/http/httpClient.ts`):**
-  - Validates `VITE_API_URL` at boot via Zod (`src/config/env.ts`).
+  - Validates `VITE_API_URL` at boot via Zod (`src/config/env.ts`) and formats boot errors with `z.prettifyError`.
   - Sends `credentials: 'include'`, propagates caller `AbortSignal`, enforces per-request timeouts, and injects DEV-only `x-chaos-delay` / `x-chaos-fail` headers (tree-shaken in production).
-  - **CSRF Bootstrap & Retry:** Automatically fetches and caches the CSRF token (`GET /auth/csrf`), attaches `x-csrf-token` on state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`), performs a single refresh-and-retry on `403` CSRF errors, and wraps shared token-refresh awaits in `awaitWithAbortSignal` so caller aborts cancel immediately without aborting sibling callers.
-  - Maps HTTP/network/schema failures into typed `ApiError`, `NetworkError`, and `ContractViolationError` (`src/infrastructure/http/errors.ts`).
-  - Validates all responses using tolerant `.strip()` client schemas from `@minieshop/contracts/{catalog,search,recommendations,identity}/client`.
+  - **CSRF Bootstrap & Retry:** Automatically fetches and caches the CSRF token (`GET /auth/csrf`, typed as `CsrfTokenResponseDTO`), attaches `x-csrf-token` on state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`), performs a single refresh-and-retry on `403` CSRF errors, and wraps shared token-refresh awaits in `awaitWithAbortSignal` so caller aborts cancel immediately without aborting sibling callers.
+  - Maps HTTP/network/schema failures into typed `ApiError`, `NetworkError`, and `ContractViolationError` (`src/infrastructure/http/errors.ts`). On contract violations, `HttpClient` logs `z.prettifyError(parsed.error)` in `DEV` and `{ endpoint, issueCount }` in production (never `reportInput: true`).
+  - Validates all responses via `SafeParseSchema<T>` (`z.core.$ZodError`) using tolerant client schemas from `@minieshop/contracts/{catalog,search,recommendations,identity}/client`.
 - **Query String Builders (`src/infrastructure/repositories/queryStrings.ts`):**
   - Houses all HTTP `URLSearchParams` encoders (`buildProductsQueryString`, `buildFacetsQueryString`, `buildSearchQueryString`, `buildSuggestQueryString`, `buildRecommendationsQueryString`, `buildCrossSellQueryString`) outside `domain/`, including `?currency=` support on `/search`.
 - **Repositories (`src/infrastructure/repositories/`):**

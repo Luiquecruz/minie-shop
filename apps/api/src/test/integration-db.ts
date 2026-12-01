@@ -3,7 +3,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
-import * as schema from '../database/schema/index.js';
+import type * as schema from '../database/schema/index.js';
 
 export const DEFAULT_TEST_DATABASE_URL =
   'postgresql://minieshop:minieshop_dev_password@localhost:5432/app_test';

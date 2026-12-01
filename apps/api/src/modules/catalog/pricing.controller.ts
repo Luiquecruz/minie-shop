@@ -4,6 +4,7 @@ import {
   pricingQuoteResponseSchema,
   type PricingQuoteResponseDTO,
 } from '@minieshop/contracts';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { PricingService } from './pricing.service.js';
 
@@ -17,7 +18,9 @@ export class PricingController {
   @Post('quote')
   @HttpCode(HttpStatus.OK)
   async quoteCart(@Body() rawBody: unknown): Promise<PricingQuoteResponseDTO> {
-    const request = pricingQuoteRequestSchema.parse(rawBody ?? {});
+    const request = parseInput(pricingQuoteRequestSchema, rawBody ?? {}, {
+      schemaName: 'pricingQuoteRequestSchema',
+    });
     const result = await this.pricingService.quoteCart(request);
     return parseOutput(pricingQuoteResponseSchema, result);
   }

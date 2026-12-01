@@ -6,7 +6,8 @@ import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import type { ProductCardDTO, SearchResponseDTO } from '@minieshop/contracts';
+import type { ProductCardDTO } from '@minieshop/contracts/catalog/client';
+import type { SearchResponseDTO } from '@minieshop/contracts/search/client';
 import RootLayout from '../../../layouts/RootLayout/RootLayout';
 import { ProductRepositoryProvider } from '../../../context/ProductRepositoryProvider';
 import { I18nProvider } from '../../../i18n';
@@ -33,7 +34,9 @@ function UrlTracker() {
 }
 
 function makeSyntheticCard(index: number): ProductCardDTO {
-  const base = FIXTURE_PRODUCT_CARDS[index % FIXTURE_PRODUCT_CARDS.length];
+  const base =
+    FIXTURE_PRODUCT_CARDS[index % FIXTURE_PRODUCT_CARDS.length] ??
+    FIXTURE_PRODUCT_CARDS[0];
   return {
     ...base,
     id: `70000000-0000-4000-8000-${String(index).padStart(12, '0')}`,

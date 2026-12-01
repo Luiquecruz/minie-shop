@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  pricingQuoteRequestSchema,
-  type RecommendationType,
-  type SearchRequestedMode,
-  type SupportedCurrency,
-} from '@minieshop/contracts';
+import type { SupportedCurrency } from '@minieshop/contracts/catalog/client';
+import { pricingQuoteRequestSchema } from '@minieshop/contracts/catalog/public';
+import type { RecommendationType } from '@minieshop/contracts/recommendations/client';
+import type { SearchRequestedMode } from '@minieshop/contracts/search/client';
 import type { ProductRepository } from '../../domain/repositories/ProductRepository';
 import { FIXTURE_PRODUCTS_DETAIL } from '../../test/fixtures/catalogFixture';
 import { ApiError } from '../http/errors';
@@ -278,12 +276,13 @@ function parseQueryParams(searchParams: URLSearchParams) {
     const rest = key.slice('attr.'.length);
     const rangeMatch = /^([a-z0-9_]+)\.(min|max)$/.exec(rest);
     if (rangeMatch) {
-      const code = rangeMatch[1];
-      const bound = rangeMatch[2] as 'min' | 'max';
-      numericAttributes[code] = {
-        ...numericAttributes[code],
-        [bound]: Number(value),
-      };
+      const [, code, bound] = rangeMatch;
+      if (code && (bound === 'min' || bound === 'max')) {
+        numericAttributes[code] = {
+          ...numericAttributes[code],
+          [bound]: Number(value),
+        };
+      }
     } else {
       attributes[rest] = value.split(',').filter(Boolean);
     }
@@ -324,8 +323,12 @@ function runProductRepositoryContractSuite(
       const page1 = await repo.listProducts({ sort: 'price_asc', limit: 2 });
       expect(page1.items).toHaveLength(2);
       expect(page1.nextCursor).not.toBeNull();
-      expect(page1.items[0].price.amount).toBeLessThanOrEqual(
-        page1.items[1].price.amount,
+      const [firstItem, secondItem] = page1.items;
+      if (!firstItem || !secondItem) {
+        throw new Error('Expected two items on page 1');
+      }
+      expect(firstItem.price.amount).toBeLessThanOrEqual(
+        secondItem.price.amount,
       );
 
       const page2 = await repo.listProducts({
@@ -334,7 +337,7 @@ function runProductRepositoryContractSuite(
         cursor: page1.nextCursor ?? undefined,
       });
       expect(page2.items.length).toBeGreaterThan(0);
-      expect(page2.items[0].id).not.toBe(page1.items[0].id);
+      expect(page2.items[0]?.id).not.toBe(firstItem.id);
 
       const filtered = await repo.listProducts({
         category: 'eletronicos',
@@ -362,7 +365,7 @@ function runProductRepositoryContractSuite(
       const repo = factory();
       const categories = await repo.getCategories();
       expect(categories.length).toBeGreaterThan(0);
-      expect(categories[0].children.length).toBeGreaterThan(0);
+      expect(categories[0]?.children.length).toBeGreaterThan(0);
 
       const facets = await repo.getFacets({ category: 'audio' });
       expect(facets.price.min).not.toBeNull();

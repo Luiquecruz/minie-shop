@@ -31,9 +31,9 @@ async function main(): Promise<void> {
       const timeoutArg = args.find((arg) => arg.startsWith('--timeout='));
       const timeoutMs = timeoutArg ? Number(timeoutArg.split('=')[1]) : 60_000;
       const consumersArg = args.find((arg) => arg.startsWith('--consumers='));
-      const consumers = consumersArg
-        ? consumersArg
-            .split('=')[1]!
+      const consumersRaw = consumersArg?.slice('--consumers='.length);
+      const consumers = consumersRaw
+        ? consumersRaw
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean)

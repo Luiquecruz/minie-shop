@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { PricingQuoteResponseDTO, SupportedCurrency } from '@minieshop/contracts';
+import type {
+  PricingQuoteResponseDTO,
+  SupportedCurrency,
+} from '@minieshop/contracts/catalog/client';
 import { quotePricingInBatches } from '../domain/repositories/ProductRepository';
 import { FIVE_MINUTES_MS } from '../query/queryClient';
 import { queryKeys } from '../query/queryKeys';

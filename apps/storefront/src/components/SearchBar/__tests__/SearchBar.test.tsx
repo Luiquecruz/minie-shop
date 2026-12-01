@@ -5,7 +5,7 @@ import { axe } from 'vitest-axe';
 import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import type { SearchSuggestResponseDTO } from '@minieshop/contracts';
+import type { SearchSuggestResponseDTO } from '@minieshop/contracts/search/client';
 import { ProductRepositoryProvider } from '../../../context/ProductRepositoryProvider';
 import { I18nProvider } from '../../../i18n';
 import { ApiError } from '../../../infrastructure/http/errors';
@@ -175,13 +175,16 @@ describe('SearchBar S08.2 — Accessible WAI-ARIA APG Combobox', () => {
 
     // ArrowDown highlights first option while keeping DOM focus on input
     await user.keyboard('{ArrowDown}');
+    const firstOption = options[0];
+    if (!firstOption) throw new Error('Expected first search option');
     expect(input).toHaveFocus();
-    expect(options[0]).toHaveAttribute('aria-selected', 'true');
-    expect(input).toHaveAttribute('aria-activedescendant', options[0].id);
+    expect(firstOption).toHaveAttribute('aria-selected', 'true');
+    expect(input).toHaveAttribute('aria-activedescendant', firstOption.id);
 
     // End jumps to last option ("Ver todos os resultados")
     await user.keyboard('{End}');
     const lastOption = options[options.length - 1];
+    if (!lastOption) throw new Error('Expected last search option');
     expect(lastOption).toHaveAttribute('aria-selected', 'true');
     expect(input).toHaveAttribute('aria-activedescendant', lastOption.id);
 

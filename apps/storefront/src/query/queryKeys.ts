@@ -1,4 +1,5 @@
-import type { RecommendationType, SupportedCurrency } from '@minieshop/contracts';
+import type { SupportedCurrency } from '@minieshop/contracts/catalog/client';
+import type { RecommendationType } from '@minieshop/contracts/recommendations/client';
 import type {
   CatalogFilterParams,
   ListProductsParams,
@@ -63,7 +64,7 @@ export const queryKeys = {
   },
   search: {
     all: ['search'] as const,
-    suggest: (q: string, limit: number = 8) =>
+    suggest: (q: string, limit = 8) =>
       [...queryKeys.search.all, 'suggest', q.trim(), limit] as const,
   },
   recommendations: {
@@ -84,7 +85,7 @@ export const queryKeys = {
       ] as const,
     crossSell: (
       productIds: readonly string[],
-      limit: number = 6,
+      limit = 6,
       currency: SupportedCurrency = 'BRL',
     ) =>
       [

@@ -70,6 +70,7 @@ export {
   type ProductIdParam,
   type ShippingMethodCode,
   type PricingQuoteRequestDTO,
+  type PricingQuoteRequestInput,
   type QuotedProductPriceDTO,
   type QuotedShippingOptionDTO,
   type PricingQuoteResponseDTO,

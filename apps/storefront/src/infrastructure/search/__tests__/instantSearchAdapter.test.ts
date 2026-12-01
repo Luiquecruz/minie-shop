@@ -71,15 +71,16 @@ describe('createStorefrontSearchClient — InstantSearch adapter (S08.3)', () =>
     );
 
     const first = response.results[0];
+    if (!first) throw new Error('Expected search result');
     expect(first.hits).toHaveLength(2);
-    expect(first.hits[0].objectID).toBe(FIXTURE_PRODUCT_CARDS[0].id);
+    expect(first.hits[0]?.objectID).toBe(FIXTURE_PRODUCT_CARDS[0].id);
     expect(first.nbHits).toBe(50);
     expect(first.page).toBe(2);
     expect(first.nbPages).toBe(3);
     expect(first.hitsPerPage).toBe(24);
     expect(first.query).toBe('fone');
-    expect(first.userData?.[0].mode).toBe('hybrid');
-    expect(telemetryEvents[0].mode).toBe('hybrid');
+    expect(first.userData?.[0]?.mode).toBe('hybrid');
+    expect(telemetryEvents[0]?.mode).toBe('hybrid');
   });
 
   it('prevents API calls when offset exceeds API limit of 200', async () => {
@@ -92,7 +93,7 @@ describe('createStorefrontSearchClient — InstantSearch adapter (S08.3)', () =>
     ])) as unknown as AdapterResponseShape;
 
     expect(searchSpy).not.toHaveBeenCalled();
-    expect(response.results[0].hits).toEqual([]);
+    expect(response.results[0]?.hits).toEqual([]);
   });
 
   it('propagates repository errors so InstantSearch error handling can catch them', async () => {
@@ -164,11 +165,11 @@ describe('createStorefrontSearchClient — InstantSearch adapter (S08.3)', () =>
     ])) as unknown as [AdapterResponseShape, AdapterResponseShape];
 
     expect(signals).toHaveLength(2);
-    expect(signals[0].aborted).toBe(true);
-    expect(signals[1].aborted).toBe(false);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
     expect(settlementOrder).toEqual(['second', 'first']);
-    expect(secondResult.results[0].hits).toHaveLength(1);
-    expect(firstResult.results[0].hits).toEqual([]);
+    expect(secondResult.results[0]?.hits).toHaveLength(1);
+    expect(firstResult.results[0]?.hits).toEqual([]);
   });
 
   it('clamps fractional positive hitsPerPage to a minimum limit of 1 after truncation', async () => {

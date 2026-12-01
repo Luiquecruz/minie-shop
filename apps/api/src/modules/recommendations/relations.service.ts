@@ -320,7 +320,10 @@ export class RelationsService {
     let ruleCount = 0;
 
     for (let i = 0; i < productIds.length; i++) {
-      const productId = productIds[i]!;
+      const productId = productIds[i];
+      if (!productId) {
+        continue;
+      }
       const result = await this.recompute(productId, { cascade: false });
       if (result.method === 'vector') {
         vectorCount += 1;
@@ -750,7 +753,10 @@ export class RelationsService {
       const result: string[] = [];
       const queue = [rootId];
       while (queue.length > 0) {
-        const curr = queue.shift()!;
+        const curr = queue.shift();
+        if (curr === undefined) {
+          continue;
+        }
         result.push(curr);
         for (const cat of allCategories) {
           if (cat.parentId === curr) {

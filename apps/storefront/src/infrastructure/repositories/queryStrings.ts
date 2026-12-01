@@ -38,7 +38,9 @@ export function buildCatalogQueryString(
   if (params.attributes) {
     const sortedCodes = Object.keys(params.attributes).sort();
     for (const code of sortedCodes) {
-      const values = params.attributes[code]
+      const rawValues = params.attributes[code];
+      if (!rawValues) continue;
+      const values = rawValues
         .map((value) => value.trim())
         .filter((value) => value.length > 0);
       if (values.length > 0) {
@@ -51,6 +53,7 @@ export function buildCatalogQueryString(
     const sortedCodes = Object.keys(params.numericAttributes).sort();
     for (const code of sortedCodes) {
       const range = params.numericAttributes[code];
+      if (!range) continue;
       if (range.min !== undefined && Number.isFinite(range.min)) {
         search.set(`attr.${code}.min`, String(range.min));
       }

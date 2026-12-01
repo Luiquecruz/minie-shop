@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ImageDTO } from '@minieshop/contracts';
+import type { ImageDTO } from '@minieshop/contracts/catalog/client';
 import { FIXTURE_PRODUCTS_DETAIL } from '../../test/fixtures/catalogFixture';
 import ProductImage from './ProductImage';
 
-const SAMPLE_IMAGE: ImageDTO = FIXTURE_PRODUCTS_DETAIL[0].images[0];
-const SECOND_IMAGE: ImageDTO = FIXTURE_PRODUCTS_DETAIL[1].images[0];
+const firstImage = FIXTURE_PRODUCTS_DETAIL[0].images[0];
+const secondImage = FIXTURE_PRODUCTS_DETAIL[1].images[0];
+if (!firstImage || !secondImage) {
+  throw new Error('Expected fixture products to define primary images');
+}
+const SAMPLE_IMAGE: ImageDTO = firstImage;
+const SECOND_IMAGE: ImageDTO = secondImage;
 
 describe('ProductImage with resilient inline SVG fallback', () => {
   it('renders inline SVG fallback directly without <img> when image is null or has empty variants', () => {
@@ -51,10 +56,9 @@ describe('ProductImage with resilient inline SVG fallback', () => {
 
     const nextImg = screen.getByRole('img', { name: SECOND_IMAGE.alt });
     expect(nextImg.tagName).toBe('IMG');
-    expect(nextImg).toHaveAttribute(
-      'src',
-      SECOND_IMAGE.variants[SECOND_IMAGE.variants.length - 1].url,
-    );
+    const lastVariant = SECOND_IMAGE.variants[SECOND_IMAGE.variants.length - 1];
+    expect(lastVariant).toBeDefined();
+    expect(nextImg).toHaveAttribute('src', lastVariant?.url);
 
     // Returning to the original image (A -> B -> A) retries A rather than sticking on fallback
     rerender(<ProductImage image={SAMPLE_IMAGE} productName="Fone Pro" />);

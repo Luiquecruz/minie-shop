@@ -99,7 +99,7 @@ export function useCartActions(): CartActions {
 
   return useMemo<CartActions>(
     () => ({
-      addToCart: (product: CartProductInput, quantity: number = 1) => {
+      addToCart: (product: CartProductInput, quantity = 1) => {
         dispatch(addToCartAction({ product, quantity }));
       },
       updateQuantity: (id: string, quantity: number) => {

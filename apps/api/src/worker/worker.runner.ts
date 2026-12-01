@@ -1,5 +1,5 @@
 import type { Logger } from 'pino';
-import { OutboxService, type OutboxRecord } from '../modules/platform/index.js';
+import type { OutboxService, OutboxRecord } from '../modules/platform/index.js';
 
 export type OutboxEventHandler = (event: OutboxRecord) => Promise<void>;
 

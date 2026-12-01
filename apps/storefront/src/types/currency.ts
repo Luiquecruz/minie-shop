@@ -1,4 +1,4 @@
-import type { SupportedCurrency } from '@minieshop/contracts';
+import type { SupportedCurrency } from '@minieshop/contracts/catalog/client';
 
 /**
  * Supported ISO currency codes in Minie Shop.

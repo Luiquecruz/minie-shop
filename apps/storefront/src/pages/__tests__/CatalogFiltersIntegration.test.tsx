@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import type { ProductListResponseDTO } from '@minieshop/contracts';
+import type { ProductListResponseDTO } from '@minieshop/contracts/catalog/client';
 import { AppRoutes } from '../../App';
 import { ProductRepositoryProvider } from '../../context/ProductRepositoryProvider';
 import { MockProductRepository } from '../../infrastructure/repositories/MockProductRepository';

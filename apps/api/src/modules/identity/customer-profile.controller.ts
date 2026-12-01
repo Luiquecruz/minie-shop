@@ -9,12 +9,13 @@ import {
   updateAddressRequestSchema,
   updateMeRequestSchema,
 } from '@minieshop/contracts';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { CustomerProfileService } from './customer-profile.service.js';
 import { CurrentCustomer, RequireCustomer } from './decorators.js';
 import type { CustomerPrincipal } from './types.js';
 
-const addressIdParamSchema = z.object({ id: z.string().uuid('Invalid address ID') });
+const addressIdParamSchema = z.strictObject({ id: z.uuid({ error: 'Invalid address ID' }) });
 
 @Controller('me')
 @RequireCustomer()
@@ -30,7 +31,9 @@ export class CustomerProfileController {
     @Body() rawBody: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = updateMeRequestSchema.parse(rawBody);
+    const body = parseInput(updateMeRequestSchema, rawBody, {
+      schemaName: 'updateMeRequestSchema',
+    });
     const updated = await this.profileService.updateProfile(customer.customerId, body);
     const payload = parseOutput(authCustomerResponseSchema, { customer: updated });
     await reply.code(200).send(payload);
@@ -52,7 +55,11 @@ export class CustomerProfileController {
     @Param('id') rawId: string,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { id } = addressIdParamSchema.parse({ id: rawId });
+    const { id } = parseInput(
+      addressIdParamSchema,
+      { id: rawId },
+      { schemaName: 'addressIdParamSchema' },
+    );
     const address = await this.profileService.getAddress(customer.customerId, id);
     const payload = parseOutput(addressResponseSchema, { address });
     await reply.code(200).send(payload);
@@ -64,7 +71,9 @@ export class CustomerProfileController {
     @Body() rawBody: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = createAddressRequestSchema.parse(rawBody);
+    const body = parseInput(createAddressRequestSchema, rawBody, {
+      schemaName: 'createAddressRequestSchema',
+    });
     const address = await this.profileService.createAddress(customer.customerId, body);
     const payload = parseOutput(addressResponseSchema, { address });
     await reply.code(201).send(payload);
@@ -77,8 +86,14 @@ export class CustomerProfileController {
     @Body() rawBody: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { id } = addressIdParamSchema.parse({ id: rawId });
-    const body = updateAddressRequestSchema.parse(rawBody);
+    const { id } = parseInput(
+      addressIdParamSchema,
+      { id: rawId },
+      { schemaName: 'addressIdParamSchema' },
+    );
+    const body = parseInput(updateAddressRequestSchema, rawBody, {
+      schemaName: 'updateAddressRequestSchema',
+    });
     const address = await this.profileService.updateAddress(customer.customerId, id, body);
     const payload = parseOutput(addressResponseSchema, { address });
     await reply.code(200).send(payload);
@@ -90,7 +105,11 @@ export class CustomerProfileController {
     @Param('id') rawId: string,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { id } = addressIdParamSchema.parse({ id: rawId });
+    const { id } = parseInput(
+      addressIdParamSchema,
+      { id: rawId },
+      { schemaName: 'addressIdParamSchema' },
+    );
     await this.profileService.deleteAddress(customer.customerId, id);
     await reply.code(204).send();
   }

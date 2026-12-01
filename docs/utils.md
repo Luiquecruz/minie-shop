@@ -14,7 +14,7 @@ Tracks pure, framework-agnostic utility modules under `apps/storefront/src/utils
 | `currency.ts` | `apps/storefront/src/utils/currency.ts` | `SUPPORTED_CURRENCIES`, `SUPPORTED_CURRENCY_LIST`, `DEFAULT_CURRENCY`, `isCurrencyCode` | Display metadata and runtime type guard for supported ISO-4217 currencies (`BRL`, `USD`, `EUR`) — zero client FX rates |
 | `money.ts` | `apps/storefront/src/utils/money.ts` | `formatMoney`, `formatCents` | Integer-cents `MoneyDTO` formatting via `Intl.NumberFormat` at the UI display boundary |
 | `catalogUrlParams.ts` | `apps/storefront/src/utils/catalogUrlParams.ts` | `CatalogUrlState`, `parseCatalogUrlParams`, `serializeCatalogUrlParams`, `hasActiveCatalogFilters` | Zod-validated parsing and canonical serialization of PLP filter/sort `URLSearchParams` |
-| `searchUrlParams.ts` | `apps/storefront/src/utils/searchUrlParams.ts` | `MAX_SEARCH_QUERY_LENGTH`, `searchQueryParamSchema`, `parseSearchUrlQuery`, `serializeSearchUrlQuery` | Zod-validated parsing, trimming, and length capping (`200` chars) of `/search?q=` |
+| `searchUrlParams.ts` | `apps/storefront/src/utils/searchUrlParams.ts` | `MAX_SEARCH_QUERY_LENGTH`, `parseSearchUrlQuery`, `serializeSearchUrlQuery` | Plain TypeScript trimming and length capping (`200` chars) of `/search?q=` |
 
 ---
 
@@ -36,7 +36,7 @@ Tracks pure, framework-agnostic utility modules under `apps/storefront/src/utils
 - **`formatCents(amountCents: number, currency = 'BRL', locale = 'pt-BR'): string`:** Convenience wrapper over `formatMoney`.
 
 ### `apps/storefront/src/utils/catalogUrlParams.ts`
-- **`parseCatalogUrlParams(searchParams: URLSearchParams): CatalogUrlState`:** Validates `category`, `q`, `minPrice`, `maxPrice`, `inStock`, `sort` (`productSortSchema`), `attr.<code>`, and `attr.<code>.{min,max}` using Zod; drops inverted `min > max` ranges cleanly without throwing.
+- **`parseCatalogUrlParams(searchParams: URLSearchParams): CatalogUrlState`:** Validates `category`, `q`, `minPrice`, `maxPrice`, `inStock`, `sort` (`clientProductSortSchema` from `@minieshop/contracts/catalog/client`), `attr.<code>`, and `attr.<code>.{min,max}` via a shared `parseParam` Zod helper; drops inverted `min > max` ranges cleanly without throwing.
 - **`serializeCatalogUrlParams(state: CatalogUrlState): URLSearchParams`:** Produces canonical sorted query parameters matching backend API parameter names.
 - **`hasActiveCatalogFilters(state: CatalogUrlState): boolean`:** Reports whether any non-default catalog filter is active.
 
