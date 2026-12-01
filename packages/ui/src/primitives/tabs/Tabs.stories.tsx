@@ -65,6 +65,16 @@ export const AutomaticActivation: Story = {
     await expect(shippingTab).toHaveFocus();
     await expect(shippingTab).toHaveAttribute('aria-selected', 'true');
 
+    // ArrowLeft skips disabled Reviews tab back to Technical Specs
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(specsTab).toHaveFocus();
+    await expect(specsTab).toHaveAttribute('aria-selected', 'true');
+
+    // End jumps to the last enabled tab (Shipping)
+    await userEvent.keyboard('{End}');
+    await expect(shippingTab).toHaveFocus();
+    await expect(shippingTab).toHaveAttribute('aria-selected', 'true');
+
     await userEvent.keyboard('{Home}');
     await expect(descTab).toHaveFocus();
     await expect(descTab).toHaveAttribute('aria-selected', 'true');
