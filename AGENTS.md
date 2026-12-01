@@ -84,8 +84,10 @@ react-minieshop/
 │   │   ├── formatting-and-whitespace.md # Prettier/.editorconfig & empty-brace ({}) rule
 │   │   ├── code-style.md               # TS/TSX, Tailwind v4, a11y & Oxlint/ESLint conventions
 │   │   ├── testing.md                  # Verification gates, Vitest/axe, Playwright & CodeRabbit checklist
-│   │   └── git-workflow.md             # Branch-per-spec, Conventional Commits & commit approval gate
-│   └── agents/                         # Project specialist agent definitions & template
+│   │   ├── git-workflow.md             # Branch-per-spec, Conventional Commits & commit approval gate
+│   │   └── frontend-specialist-routing.md # Mandatory delegation rule for all frontend work
+│   ├── agents/                         # Project specialist agent definitions (`frontend-engineer.md`) & template
+│   └── knowledge/                      # Distilled specialist playbooks & baselines (`frontend-engineer/`)
 ├── apps/
 │   ├── api/                            # NestJS + Fastify modular monolith & outbox worker
 │   │   ├── drizzle/                    # Versioned PostgreSQL 17 SQL migrations
@@ -151,3 +153,7 @@ react-minieshop/
    - Run local verification plus CodeRabbit CLI review (`coderabbit review --agent --uncommitted --include-untracked`) and resolve actionable findings before requesting commit/push approval.
    - **Never commit or push changes (`git commit`, `git push`) without explicit user approval** of both the approach and the resulting changes.
    - **Open PR Heightened Gate:** Especially when the current branch already has an open Pull Request, never commit or push fixes, refactors, or review responses autonomously—present the diagnosis/approach and local verification first, and wait for explicit approval before committing or pushing.
+9. **Mandatory Frontend Specialist Delegation:**
+   - In supported subagent environments (e.g., Antigravity via `invoke_subagent`), any task that reads, creates, modifies, reviews, tests, simplifies, or audits `apps/storefront/**`, `packages/ui/**`, `packages/contracts/src/**/client.ts`, frontend ADRs/SDDs, frontend inventories (`docs/{components,hooks,store,services,utils,features,design-patterns}.md`), or storefront-to-API integration **must** be delegated to the `frontend-engineer` subagent ([`.agent/agents/frontend-engineer.md`](.agent/agents/frontend-engineer.md)) following [`.agent/rules/frontend-specialist-routing.md`](.agent/rules/frontend-specialist-routing.md).
+   - Do not implement or review frontend areas directly in the main agent when delegation is available; for full-stack tasks, split ownership cleanly between the main agent (backend/infra/server contracts) and `frontend-engineer` (frontend/UI/client contracts).
+   - **Fallback for Non-Delegation Environments:** If running in an agent/CLI environment that does not support subagent invocation, load [`.agent/agents/frontend-engineer.md`](.agent/agents/frontend-engineer.md) and [`.agent/knowledge/frontend-engineer/*.md`](.agent/knowledge/frontend-engineer/) directly and apply all of its checklists, invariants, and verification gates before editing or reviewing frontend areas.
