@@ -180,7 +180,9 @@ describe('AFTER Migration: CartPage with Redux Toolkit + createSelector + React.
     const incrementButtons = screen.getAllByRole('button', {
       name: /increase quantity/i,
     });
-    await user.click(incrementButtons[0]);
+    const firstIncrementButton = incrementButtons[0];
+    if (!firstIncrementButton) throw new Error('Expected increment button');
+    await user.click(firstIncrementButton);
     expect(getProductSpy).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('Validating stock')).not.toBeInTheDocument();
     await vi.waitFor(() => {

@@ -140,7 +140,10 @@ export class CatalogService {
     const ids: string[] = [];
     const stack: string[] = [target.id];
     while (stack.length > 0) {
-      const current = stack.pop()!;
+      const current = stack.pop();
+      if (current === undefined) {
+        continue;
+      }
       ids.push(current);
       const children = childrenByParent.get(current) ?? [];
       for (const child of children) {
@@ -348,8 +351,8 @@ export class CatalogService {
     });
 
     let nextCursor: string | null = null;
-    if (hasNext && pageRows.length > 0) {
-      const last = pageRows[pageRows.length - 1]!;
+    const last = hasNext ? pageRows[pageRows.length - 1] : undefined;
+    if (last) {
       const sortKey = this.extractCursorKey(query.sort, last);
       nextCursor = encodeCursor({
         s: query.sort,
@@ -1462,8 +1465,9 @@ export class CatalogService {
       createdAt: row.createdAt,
     }));
 
-    if (params.minSimilarity !== undefined) {
-      return mapped.filter((row) => row.similarity >= params.minSimilarity!);
+    const minSimilarity = params.minSimilarity;
+    if (minSimilarity !== undefined) {
+      return mapped.filter((row) => row.similarity >= minSimilarity);
     }
     return mapped;
   }

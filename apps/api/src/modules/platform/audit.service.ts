@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import type { AuditLogEntryDTO, AuditLogQuery, AuditLogResponseDTO } from '@minieshop/contracts';
+import { z } from 'zod';
 import { validationError } from '../../common/errors.js';
 import { redactSensitiveData } from '../../common/logger.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -27,33 +28,30 @@ export interface AuditRecordInput {
   context?: AuditContext;
 }
 
-interface DecodedAuditCursor {
-  createdAt: string;
-  id: string;
-}
+const auditCursorSchema = z.strictObject({
+  createdAt: z.iso.datetime({ offset: true }),
+  id: z.uuid(),
+});
+
+type DecodedAuditCursor = z.infer<typeof auditCursorSchema>;
 
 function encodeAuditCursor(cursor: DecodedAuditCursor): string {
   return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
 function decodeAuditCursor(raw: string): DecodedAuditCursor {
+  let rawPayload: unknown;
   try {
-    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as {
-      createdAt?: unknown;
-      id?: unknown;
-    };
-    if (
-      typeof parsed.createdAt !== 'string' ||
-      Number.isNaN(Date.parse(parsed.createdAt)) ||
-      typeof parsed.id !== 'string' ||
-      !/^[0-9a-f-]{36}$/i.test(parsed.id)
-    ) {
-      throw new Error('Malformed cursor');
-    }
-    return { createdAt: parsed.createdAt, id: parsed.id };
+    rawPayload = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as unknown;
   } catch {
     throw validationError([{ path: 'cursor', message: 'Invalid audit log cursor' }]);
   }
+
+  const parsed = auditCursorSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    throw validationError([{ path: 'cursor', message: 'Invalid audit log cursor' }]);
+  }
+  return parsed.data;
 }
 
 @Injectable()

@@ -13,6 +13,7 @@ import {
 import { z } from 'zod';
 import { notFoundError } from '../../common/errors.js';
 import { sendWithPublicCache } from '../../common/http-cache.js';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { CatalogService } from '../catalog/index.js';
 import { RelationsService } from './relations.service.js';
@@ -30,115 +31,107 @@ const MAX_CART_PRODUCT_IDS = 20;
 
 const nonNegIntString = z
   .string()
-  .regex(/^\d+$/, 'Must be a non-negative integer')
+  .regex(/^\d+$/, { error: 'Must be a non-negative integer' })
   .transform((v) => Number(v));
 
-const booleanFlagSchema = z
-  .enum(['true', 'false'])
-  .transform((v) => v === 'true');
-
-const uuidSchema = z.string().uuid('Each productId must be a valid UUID');
+const uuidSchema = z.uuid({ error: 'Each productId must be a valid UUID' });
 
 const currencyQuerySchema = z.preprocess(
   (value) => (typeof value === 'string' ? value.trim().toUpperCase() : value),
   supportedCurrencySchema,
 );
 
-const productRecommendationsQuerySchema = z
-  .object({
-    types: z
-      .string()
-      .trim()
-      .min(1, 'types must not be empty')
-      .transform((raw, ctx) => {
-        const parts = raw
-          .split(',')
-          .map((s) => s.trim())
-          .filter((s) => s.length > 0);
-        if (parts.length === 0) {
+const productRecommendationsQuerySchema = z.strictObject({
+  types: z
+    .string()
+    .trim()
+    .min(1, { error: 'types must not be empty' })
+    .transform((raw, ctx) => {
+      const parts = raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+      if (parts.length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'types must contain at least one valid recommendation type',
+        });
+        return z.NEVER;
+      }
+      const validated: RecommendationType[] = [];
+      for (const part of parts) {
+        const parsed = recommendationTypeSchema.safeParse(part);
+        if (!parsed.success) {
           ctx.addIssue({
             code: 'custom',
-            message: 'types must contain at least one valid recommendation type',
+            message: `Invalid recommendation type "${part}". Allowed: related, upsell, cross_sell`,
           });
           return z.NEVER;
         }
-        const validated: RecommendationType[] = [];
-        for (const part of parts) {
-          const parsed = recommendationTypeSchema.safeParse(part);
-          if (!parsed.success) {
-            ctx.addIssue({
-              code: 'custom',
-              message: `Invalid recommendation type "${part}". Allowed: related, upsell, cross_sell`,
-            });
-            return z.NEVER;
-          }
-          if (!validated.includes(parsed.data)) {
-            validated.push(parsed.data);
-          }
+        if (!validated.includes(parsed.data)) {
+          validated.push(parsed.data);
         }
-        return validated;
-      })
-      .optional(),
-    limit: nonNegIntString
-      .refine((v) => v >= 1 && v <= MAX_LIMIT, {
-        message: `limit must be between 1 and ${MAX_LIMIT}`,
-      })
-      .optional(),
-    includeOutOfStock: booleanFlagSchema.optional(),
-    currency: currencyQuerySchema.optional(),
-  })
-  .strict();
+      }
+      return validated;
+    })
+    .optional(),
+  limit: nonNegIntString
+    .refine((v) => v >= 1 && v <= MAX_LIMIT, {
+      error: `limit must be between 1 and ${MAX_LIMIT}`,
+    })
+    .optional(),
+  includeOutOfStock: z.stringbool().optional(),
+  currency: currencyQuerySchema.optional(),
+});
 
-const cartCrossSellQuerySchema = z
-  .object({
-    productIds: z
-      .string()
-      .trim()
-      .min(1, 'Query parameter "productIds" is required')
-      .transform((raw, ctx) => {
-        const parts = raw
-          .split(',')
-          .map((s) => s.trim())
-          .filter((s) => s.length > 0);
-        if (parts.length === 0) {
+const cartCrossSellQuerySchema = z.strictObject({
+  productIds: z
+    .string()
+    .trim()
+    .min(1, { error: 'Query parameter "productIds" is required' })
+    .transform((raw, ctx) => {
+      const parts = raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+      if (parts.length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'productIds must contain at least one UUID',
+        });
+        return z.NEVER;
+      }
+      if (parts.length > MAX_CART_PRODUCT_IDS) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `productIds accepts at most ${MAX_CART_PRODUCT_IDS} IDs`,
+        });
+        return z.NEVER;
+      }
+      const unique: string[] = [];
+      for (const id of parts) {
+        const parsed = uuidSchema.safeParse(id);
+        if (!parsed.success) {
           ctx.addIssue({
             code: 'custom',
-            message: 'productIds must contain at least one UUID',
+            message: `Invalid UUID "${id}" in productIds`,
           });
           return z.NEVER;
         }
-        if (parts.length > MAX_CART_PRODUCT_IDS) {
-          ctx.addIssue({
-            code: 'custom',
-            message: `productIds accepts at most ${MAX_CART_PRODUCT_IDS} IDs`,
-          });
-          return z.NEVER;
+        if (!unique.includes(parsed.data)) {
+          unique.push(parsed.data);
         }
-        const unique: string[] = [];
-        for (const id of parts) {
-          const parsed = uuidSchema.safeParse(id);
-          if (!parsed.success) {
-            ctx.addIssue({
-              code: 'custom',
-              message: `Invalid UUID "${id}" in productIds`,
-            });
-            return z.NEVER;
-          }
-          if (!unique.includes(parsed.data)) {
-            unique.push(parsed.data);
-          }
-        }
-        return unique;
-      }),
-    limit: nonNegIntString
-      .refine((v) => v >= 1 && v <= MAX_LIMIT, {
-        message: `limit must be between 1 and ${MAX_LIMIT}`,
-      })
-      .optional(),
-    includeOutOfStock: booleanFlagSchema.optional(),
-    currency: currencyQuerySchema.optional(),
-  })
-  .strict();
+      }
+      return unique;
+    }),
+  limit: nonNegIntString
+    .refine((v) => v >= 1 && v <= MAX_LIMIT, {
+      error: `limit must be between 1 and ${MAX_LIMIT}`,
+    })
+    .optional(),
+  includeOutOfStock: z.stringbool().optional(),
+  currency: currencyQuerySchema.optional(),
+});
 
 @Controller()
 export class RecommendationsController {
@@ -155,8 +148,14 @@ export class RecommendationsController {
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { slug } = productSlugParamSchema.parse({ slug: rawSlug });
-    const query = productRecommendationsQuerySchema.parse(request.query ?? {});
+    const { slug } = parseInput(
+      productSlugParamSchema,
+      { slug: rawSlug },
+      { schemaName: 'productSlugParamSchema' },
+    );
+    const query = parseInput(productRecommendationsQuerySchema, request.query ?? {}, {
+      schemaName: 'productRecommendationsQuerySchema',
+    });
 
     const productId = await this.catalogService.getPublishedProductIdBySlug(slug);
     if (!productId) {
@@ -219,7 +218,9 @@ export class RecommendationsController {
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const query = cartCrossSellQuerySchema.parse(request.query ?? {});
+    const query = parseInput(cartCrossSellQuerySchema, request.query ?? {}, {
+      schemaName: 'cartCrossSellQuerySchema',
+    });
     const limit = query.limit ?? DEFAULT_LIMITS.cross_sell;
     const includeOutOfStock = query.includeOutOfStock ?? false;
     const overfetchLimit = Math.max(limit * 3, 24);

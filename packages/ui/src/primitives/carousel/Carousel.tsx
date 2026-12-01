@@ -253,7 +253,7 @@ export function CarouselRoot({
 
   const handleTrackFocusCapture = useCallback((event: FocusEvent<HTMLDivElement>): void => {
     const track = trackRef.current;
-    const target = event.target as HTMLElement | null;
+    const target = event.target instanceof Element ? event.target : null;
     if (!track || !target || target === track) return;
 
     const slide = target.closest<HTMLElement>('[data-carousel-slide="true"]');

@@ -74,8 +74,10 @@ function persistPrefsFromState(state: RootState): void {
  */
 export function createAppStore(preloadedState?: Partial<RootState>) {
   const cartPersistenceListener = createListenerMiddleware();
+  const startAppListening =
+    cartPersistenceListener.startListening.withTypes<RootState>();
 
-  cartPersistenceListener.startListening({
+  startAppListening({
     matcher: isAnyOf(
       addToCart,
       updateQuantity,
@@ -84,32 +86,32 @@ export function createAppStore(preloadedState?: Partial<RootState>) {
       applyCartQuote,
     ),
     effect: (_action, listenerApi) => {
-      const state = listenerApi.getState() as RootState;
+      const state = listenerApi.getState();
       savePersistedCartItems(state.cart.items);
     },
   });
 
-  cartPersistenceListener.startListening({
+  startAppListening({
     actionCreator: setCurrency,
     effect: (_action, listenerApi) => {
-      const state = listenerApi.getState() as RootState;
+      const state = listenerApi.getState();
       savePersistedCurrency(state.currency.currentCurrency);
     },
   });
 
-  cartPersistenceListener.startListening({
+  startAppListening({
     matcher: isAnyOf(applyCoupon, removeCoupon, setShippingMethod, clearCart),
     effect: (_action, listenerApi) => {
-      persistPrefsFromState(listenerApi.getState() as RootState);
+      persistPrefsFromState(listenerApi.getState());
     },
   });
 
-  cartPersistenceListener.startListening({
+  startAppListening({
     actionCreator: setOrderNote,
     effect: async (_action, listenerApi) => {
       listenerApi.cancelActiveListeners();
       const page = typeof window === 'undefined' ? undefined : window;
-      const persist = () => persistPrefsFromState(listenerApi.getState() as RootState);
+      const persist = () => persistPrefsFromState(listenerApi.getState());
       const flush = () => {
         if (listenerApi.signal.aborted) return;
         persist();

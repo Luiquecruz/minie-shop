@@ -1,6 +1,6 @@
 # Zod 4 & TypeScript Knowledge Base — Frontend Engineer Reference
 
-> **Status:** Baseline audit captured on 2026-11-30 (pre-SDD). Findings marked **Open** are not yet implemented; re-verify against the current code before acting, because the codebase may have moved on.
+> **Status:** Stage 1 implemented under `SDD-0007` (`refactor/zod-v4-and-typescript-hardening`). Stage 2 (`zod/mini` full client migration) remains an optional future ADR if a stricter JS bundle budget is set; TypeScript `noUncheckedIndexedAccess: true` and `verbatimModuleSyntax: true` are now active across all packages.
 > **Baseline:** `zod 4.6.7` (contracts, api, storefront), TypeScript `5.9.3` (Node packages) and `7.0.2` (storefront, ui).
 
 ---
@@ -25,7 +25,7 @@
 
 ---
 
-## 2. Audit Findings (Open unless stated)
+## 2. Historical Audit Findings (Stage 1 Resolved under `SDD-0007`)
 
 ### 2.1 `zod/mini` evaluation
 - **Trap:** `@minieshop/contracts/*/client.ts` imports classic `zod` and re-imports runtime schemas from `./public.js` / `../errors.js`. Migrating only storefront files to Mini would ship **both** runtimes and grow the bundle.
@@ -69,31 +69,29 @@
 
 ---
 
-## 3. TypeScript Practices Baseline
+## 3. TypeScript Practices Status (Updated under `SDD-0007`)
 
 | Check | Status |
 | :--- | :--- |
-| `strict: true` everywhere | OK |
-| `noUncheckedIndexedAccess` | **Disabled in `apps/storefront/tsconfig.json`** (enabled elsewhere). Dry run: 32 production errors in 7 files (8 in frozen `cartSlice.ts`) + 244 in tests. |
-| `isolatedModules` | Web presets only; candidate for base. |
-| `verbatimModuleSyntax` | Not enabled; recommended (forces `import type`, prevents accidental runtime schema imports). |
+| `strict: true` everywhere | Active |
+| `noUncheckedIndexedAccess` | **Active across all packages** (`apps/storefront/tsconfig.json` override removed under `SDD-0007`, with type-only narrowing in `cartSlice.ts`). |
+| `isolatedModules` | Active across `tsconfig.web.json` and `tsconfig.node.json`. |
+| `verbatimModuleSyntax` | **Active across all packages** (`tsconfig.web.json` and `tsconfig.node.json`). |
 | `exactOptionalPropertyTypes` | Not enabled; evaluate carefully (interacts with Zod `.optional()`). |
-| Explicit `any`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable` in production code | **0** (excellent) |
-| `JSON.parse(...) as T` | 7 backend sites bypass `unknown` narrowing. Gold standard: `JSON.parse(text) as unknown` + `safeParse` (`httpClient.ts`). |
-| Double cast `as unknown as T` | `apps/api/src/common/logger.ts` |
-| Non-null assertion | `catalog-query.ts` (`rangeMatch[1]!`) |
-| Inferable annotations | e.g. `inStock: boolean = true` (`cartSlice.ts`), redundant `as SupportedCurrency` (`search.controller.ts`). |
-| Lint gaps | Oxlint lacks `typescript/no-inferrable-types`, `consistent-type-imports`, `no-non-null-assertion`, `ban-ts-comment`. ESLint base uses `recommended` only (no type-aware `no-unsafe-*`). |
+| Explicit `any`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable` in production code | **0** |
+| `JSON.parse(...) as T` | Untrusted JSON boundaries (`audit.service.ts`, `meilisearch.adapter.ts`, CLIs, seed, `cartStorage.ts`) now parse as `unknown` + `.safeParse()`. |
+| Double cast `as unknown as T` | Isolated to `apps/api/src/common/logger.ts` (`redactSensitiveData`). |
+| Non-null assertion | Blocked by Oxlint (`typescript/no-non-null-assertion`) and ESLint (`@typescript-eslint/no-non-null-assertion` in production code). |
+| Inferable annotations | Blocked by Oxlint (`typescript/no-inferrable-types`) and ESLint (`@typescript-eslint/no-inferrable-types`). |
+| Lint rules | Oxlint (`storefront`, `ui`) and ESLint (`contracts`, `email`, `api`) enforce `consistent-type-imports`, `no-inferrable-types`, `no-non-null-assertion`, `ban-ts-comment`, plus storefront root-barrel ban (`@minieshop/contracts`). Type-aware `no-unsafe-*` in ESLint remains a future evaluation. |
 
 **Inference policy:** infer locals, callbacks, obvious defaults, and schema-derived types; keep explicit types at public boundaries (exported functions/hooks, repository ports, component props, `packages/*` declarations) for API stability and TS 7 / `isolatedDeclarations` readiness.
 
 ---
 
-## 4. Proposed Slices (pending SDD)
-1. Zod error observability & pretty print (API + storefront + CLI).
-2. Zod 4 modernization & contract de-duplication.
-3. `.parse()` → `.safeParse()` boundaries and safe `JSON.parse`.
-4. TypeScript & lint hardening (`noUncheckedIndexedAccess` in storefront, `verbatimModuleSyntax`, Oxlint/ESLint rules).
-5. Optional, ADR-gated: `zod/mini` client bundle migration with before/after measurement.
-
-**Open decisions:** Mini Stage 1 vs 2; contract de-duplication strategy; strictness of query `stringbool`; type-only narrowing inside frozen `cartSlice.ts`.
+## 4. `SDD-0007` Execution Status & Future Queue
+1. Zod error observability & pretty print (API + storefront + CLI) — **Implemented (`SDD-0007`)**.
+2. Zod 4 modernization & contract subpath isolation (`primitives.ts`, `z.toZod`) — **Implemented (`SDD-0007`)**.
+3. `.parse()` → `.safeParse()` boundaries and safe `JSON.parse` — **Implemented (`SDD-0007`)**.
+4. TypeScript & lint hardening (`noUncheckedIndexedAccess` in storefront, `verbatimModuleSyntax`, Oxlint/ESLint rules) — **Implemented (`SDD-0007`)**.
+5. Optional, ADR-gated: `zod/mini` client bundle migration — **Open / Deferred** (Stage 1 cut main chunk from `636.26 KiB` / `188.82 KiB` gzip to `630.31 KiB` / `188.01 KiB` gzip; re-evaluate Stage 2 only if a stricter JS budget requires it).

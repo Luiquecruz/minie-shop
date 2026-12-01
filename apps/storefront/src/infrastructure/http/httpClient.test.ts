@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clientProductListResponseSchema } from '@minieshop/contracts/catalog/client';
-import { productListResponseSchema } from '@minieshop/contracts';
+import { productListResponseSchema } from '@minieshop/contracts/catalog/public';
 import { FIXTURE_PRODUCT_CARDS } from '../../test/fixtures/catalogFixture';
 import { resetDevChaosConfig, writeDevChaosKey } from './chaos';
 import {
@@ -27,6 +27,7 @@ function jsonResponse(
 
 describe('HttpClient', () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     resetDevChaosConfig();
   });
 
@@ -62,8 +63,9 @@ describe('HttpClient', () => {
     const data = await client.get('/products', clientProductListResponseSchema);
 
     expect(data.items).toHaveLength(1);
-    expect(data.items[0].slug).toBe(FIXTURE_PRODUCT_CARDS[0].slug);
-    expect('futureFlag' in data.items[0]).toBe(false);
+    const firstItem = data.items[0];
+    expect(firstItem?.slug).toBe(FIXTURE_PRODUCT_CARDS[0].slug);
+    expect(firstItem ? 'futureFlag' in firstItem : true).toBe(false);
     expect('apiVersion' in data).toBe(false);
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:3001/products',
@@ -196,6 +198,35 @@ describe('HttpClient', () => {
     );
 
     expect(errorSpy).toHaveBeenCalledOnce();
+    const firstCallArg = errorSpy.mock.calls[0]?.[0];
+    expect(String(firstCallArg)).toContain('[HttpClient] ContractViolationError at /products:');
+    expect(String(firstCallArg)).toContain('✖');
+    errorSpy.mockRestore();
+  });
+
+  it('logs concise endpoint and issueCount without pretty details when DEV is false', async () => {
+    vi.stubEnv('DEV', false);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse({
+        items: [{ id: 'not-a-uuid', name: 123 }],
+        nextCursor: null,
+      }),
+    );
+
+    const client = new HttpClient({
+      baseUrl: 'http://localhost:3001',
+      fetchFn: fetchMock,
+    });
+
+    await expect(
+      client.get('/products', clientProductListResponseSchema),
+    ).rejects.toBeInstanceOf(ContractViolationError);
+
+    expect(errorSpy).toHaveBeenCalledWith('[HttpClient] ContractViolationError', {
+      endpoint: '/products',
+      issueCount: expect.any(Number),
+    });
     errorSpy.mockRestore();
   });
 

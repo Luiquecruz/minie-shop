@@ -17,6 +17,7 @@ import {
 } from '@minieshop/contracts';
 import { z } from 'zod';
 import { GlobalExceptionFilter } from './global-exception.filter.js';
+import { parseInput } from './parse-input.js';
 import { parseOutput } from './parse-response.js';
 import { AppHttpError } from './errors.js';
 
@@ -25,6 +26,15 @@ class TestErrorsController {
   @Get('zod')
   triggerZod(): void {
     z.object({ limit: z.number().int().max(60) }).parse({ limit: 999 });
+  }
+
+  @Get('parse-input')
+  triggerParseInput(): void {
+    parseInput(
+      z.strictObject({ inStock: z.stringbool(), limit: z.number().int().max(60) }),
+      { inStock: 'maybe', limit: 999 },
+      { schemaName: 'testQuerySchema' },
+    );
   }
 
   @Get('unhandled')
@@ -206,6 +216,57 @@ describe('T11 — Public Contracts (.strict() leak guard) & Standardized Errors'
       assert.equal(body.error.code, 'VALIDATION_ERROR');
       assert.ok(body.error.details && body.error.details.length === 1);
       assert.equal(body.error.details[0]?.path, 'limit');
+    });
+
+    it('logs structured flattenError summary and requestId on 400 VALIDATION_ERROR without leaking payload', async () => {
+      const warnLogs: Array<{ payload: Record<string, unknown>; msg: string }> = [];
+      const mockLogger = {
+        warn(payload: Record<string, unknown>, msg: string) {
+          warnLogs.push({ payload, msg });
+        },
+        error() {},
+      };
+      const sent: Array<{ statusCode: number; body: unknown }> = [];
+      const filter = new GlobalExceptionFilter();
+
+      let thrown: unknown;
+      try {
+        new TestErrorsController().triggerParseInput();
+      } catch (err: unknown) {
+        thrown = err;
+      }
+
+      filter.catch(thrown, {
+        switchToHttp: () => ({
+          getRequest: () => ({
+            id: 'req-log-400',
+            method: 'GET',
+            url: '/test-errors/parse-input',
+            log: mockLogger,
+          }),
+          getResponse: () => ({
+            header: () => undefined,
+            code: (statusCode: number) => ({
+              send: (body: unknown) => {
+                sent.push({ statusCode, body });
+              },
+            }),
+          }),
+        }),
+      } as never);
+
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0]?.statusCode, 400);
+      assert.equal(warnLogs.length, 1);
+      assert.equal(warnLogs[0]?.msg, 'Request validation failed');
+      assert.equal(warnLogs[0]?.payload.requestId, 'req-log-400');
+      const validation = warnLogs[0]?.payload.validation as {
+        schema?: string;
+        fieldErrors?: Record<string, string[]>;
+      };
+      assert.equal(validation?.schema, 'testQuerySchema');
+      assert.ok(validation?.fieldErrors?.inStock);
+      assert.ok(validation?.fieldErrors?.limit);
     });
 
     it('masks unhandled errors as 500 INTERNAL_ERROR without leaking stack trace', async () => {

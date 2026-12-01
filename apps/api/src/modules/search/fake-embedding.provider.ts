@@ -19,14 +19,15 @@ function deterministicVector(text: string, dimensions: number): number[] {
     const digest = createHash('sha256').update(token, 'utf8').digest();
     for (let i = 0; i < 4; i++) {
       const idx = digest.readUInt16BE(i * 2) % dimensions;
-      const sign = (digest[8 + i]! & 1) === 0 ? 1 : -1;
+      const sign = ((digest[8 + i] ?? 0) & 1) === 0 ? 1 : -1;
       vec[idx] = (vec[idx] ?? 0) + sign;
     }
   }
 
   let normSq = 0;
   for (let i = 0; i < dimensions; i++) {
-    normSq += vec[i]! * vec[i]!;
+    const val = vec[i] ?? 0;
+    normSq += val * val;
   }
   const norm = Math.sqrt(normSq) || 1;
   return Array.from(vec, (v) => Number((v / norm).toFixed(6)));

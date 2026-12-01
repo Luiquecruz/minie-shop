@@ -11,9 +11,6 @@ tools:
   - manage_task
   - send_message
   - search_web
-  - call_mcp_tool
-  - list_resources
-  - read_resource
 scope: "apps/storefront/**, packages/ui/**, packages/contracts/src/**/client.ts, frontend-relevant docs/adr/** and docs/sdd/**, docs/{components,hooks,store,services,utils,features,design-patterns}.md"
 ---
 

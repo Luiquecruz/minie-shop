@@ -1,18 +1,3 @@
-import type {
-  CartCrossSellResponseDTO,
-  CategoriesResponseDTO,
-  FacetsDTO,
-  FavoriteCreatedResponseDTO,
-  FavoritesListResponseDTO,
-  PricingQuoteRequestDTO,
-  PricingQuoteResponseDTO,
-  ProductDetailDTO,
-  ProductListResponseDTO,
-  ProductRecommendationsResponseDTO,
-  SearchResponseDTO,
-  SearchSuggestResponseDTO,
-  SupportedCurrency,
-} from '@minieshop/contracts';
 import {
   clientCategoriesResponseSchema,
   clientFacetsDtoSchema,
@@ -21,14 +6,27 @@ import {
   clientPricingQuoteResponseSchema,
   clientProductDetailDtoSchema,
   clientProductListResponseSchema,
+  type CategoriesResponseDTO,
+  type FacetsDTO,
+  type FavoriteCreatedResponseDTO,
+  type FavoritesListResponseDTO,
+  type PricingQuoteRequestInput,
+  type PricingQuoteResponseDTO,
+  type ProductDetailDTO,
+  type ProductListResponseDTO,
+  type SupportedCurrency,
 } from '@minieshop/contracts/catalog/client';
 import {
   clientCartCrossSellResponseSchema,
   clientProductRecommendationsResponseSchema,
+  type CartCrossSellResponseDTO,
+  type ProductRecommendationsResponseDTO,
 } from '@minieshop/contracts/recommendations/client';
 import {
   clientSearchResponseSchema,
   clientSearchSuggestResponseSchema,
+  type SearchResponseDTO,
+  type SearchSuggestResponseDTO,
 } from '@minieshop/contracts/search/client';
 import {
   quotePricingInBatches,
@@ -103,7 +101,7 @@ export class HttpProductRepository implements ProductRepository {
   }
 
   quotePricing(
-    request: PricingQuoteRequestDTO,
+    request: PricingQuoteRequestInput,
     signal?: AbortSignal,
   ): Promise<PricingQuoteResponseDTO> {
     return quotePricingInBatches(

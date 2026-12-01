@@ -3,7 +3,7 @@ import type {
   ImageDTO,
   ProductCardDTO,
   ProductDetailDTO,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/catalog/client';
 
 const TINY_PLACEHOLDER =
   'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
@@ -85,7 +85,9 @@ export const FIXTURE_CATEGORIES: CategoriesResponseDTO = [
   },
 ];
 
-export const FIXTURE_PRODUCTS_DETAIL: ProductDetailDTO[] = [
+export type FixtureSixTuple<T> = [T, T, T, T, T, T];
+
+export const FIXTURE_PRODUCTS_DETAIL: FixtureSixTuple<ProductDetailDTO> = [
   {
     id: '20000000-0000-4000-8000-000000000001',
     slug: 'fone-de-ouvido-bluetooth-over-ear-pro',
@@ -321,5 +323,11 @@ export function toProductCard(detail: ProductDetailDTO): ProductCardDTO {
   };
 }
 
-export const FIXTURE_PRODUCT_CARDS: ProductCardDTO[] =
-  FIXTURE_PRODUCTS_DETAIL.map(toProductCard);
+export const FIXTURE_PRODUCT_CARDS: FixtureSixTuple<ProductCardDTO> = [
+  toProductCard(FIXTURE_PRODUCTS_DETAIL[0]),
+  toProductCard(FIXTURE_PRODUCTS_DETAIL[1]),
+  toProductCard(FIXTURE_PRODUCTS_DETAIL[2]),
+  toProductCard(FIXTURE_PRODUCTS_DETAIL[3]),
+  toProductCard(FIXTURE_PRODUCTS_DETAIL[4]),
+  toProductCard(FIXTURE_PRODUCTS_DETAIL[5]),
+];

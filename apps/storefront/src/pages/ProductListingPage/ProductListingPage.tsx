@@ -6,7 +6,7 @@ import type {
   FacetsDTO,
   ProductCardDTO,
   ProductSort,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/catalog/client';
 import { Alert } from '@luiquecruz/ui/alert';
 import { Badge } from '@luiquecruz/ui/badge';
 import { Button } from '@luiquecruz/ui/button';

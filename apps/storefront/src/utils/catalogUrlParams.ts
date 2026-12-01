@@ -1,4 +1,7 @@
-import { productSortSchema, type ProductSort } from '@minieshop/contracts';
+import {
+  clientProductSortSchema,
+  type ProductSort,
+} from '@minieshop/contracts/catalog/client';
 import { z } from 'zod';
 import type {
   CatalogFilterParams,
@@ -30,6 +33,19 @@ const slugSchema = z
   .max(120)
   .regex(/^[a-z0-9-]+$/i);
 
+function parseParam<T>(
+  searchParams: URLSearchParams,
+  key: string,
+  schema: z.ZodType<T>,
+): T | undefined {
+  const raw = searchParams.get(key);
+  if (!raw) {
+    return undefined;
+  }
+  const parsed = schema.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+}
+
 /**
  * Parses and validates URLSearchParams with Zod using exact API parameter names.
  * Any invalid parameter falls back cleanly to its default without throwing.
@@ -37,27 +53,13 @@ const slugSchema = z
 export function parseCatalogUrlParams(
   searchParams: URLSearchParams,
 ): CatalogUrlState {
-  const rawCategory = searchParams.get('category');
-  const parsedCategory = rawCategory ? slugSchema.safeParse(rawCategory) : null;
-  const category =
-    parsedCategory && parsedCategory.success ? parsedCategory.data : undefined;
+  const category = parseParam(searchParams, 'category', slugSchema);
 
   const rawQ = searchParams.get('q')?.trim();
   const q = rawQ && rawQ.length > 0 ? rawQ : undefined;
 
-  const rawMinPrice = searchParams.get('minPrice');
-  const parsedMinPrice = rawMinPrice
-    ? nonNegativeIntStringSchema.safeParse(rawMinPrice)
-    : null;
-  let minPrice =
-    parsedMinPrice && parsedMinPrice.success ? parsedMinPrice.data : undefined;
-
-  const rawMaxPrice = searchParams.get('maxPrice');
-  const parsedMaxPrice = rawMaxPrice
-    ? nonNegativeIntStringSchema.safeParse(rawMaxPrice)
-    : null;
-  let maxPrice =
-    parsedMaxPrice && parsedMaxPrice.success ? parsedMaxPrice.data : undefined;
+  let minPrice = parseParam(searchParams, 'minPrice', nonNegativeIntStringSchema);
+  let maxPrice = parseParam(searchParams, 'maxPrice', nonNegativeIntStringSchema);
 
   if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
     minPrice = undefined;
@@ -68,10 +70,8 @@ export function parseCatalogUrlParams(
   const inStock =
     rawInStock === 'true' ? true : rawInStock === 'false' ? false : undefined;
 
-  const rawSort = searchParams.get('sort');
-  const parsedSort = rawSort ? productSortSchema.safeParse(rawSort) : null;
   let sort: ProductSort =
-    parsedSort && parsedSort.success ? parsedSort.data : 'newest';
+    parseParam(searchParams, 'sort', clientProductSortSchema) ?? 'newest';
   if (sort === 'relevance' && !q) {
     sort = 'newest';
   }
@@ -85,14 +85,15 @@ export function parseCatalogUrlParams(
 
     const rangeMatch = /^([a-z0-9_]+)\.(min|max)$/.exec(rest);
     if (rangeMatch) {
-      const code = rangeMatch[1];
-      const bound = rangeMatch[2] as 'min' | 'max';
-      const parsedNum = finiteNumberStringSchema.safeParse(rawValue);
-      if (parsedNum.success) {
-        numericAttributes[code] = {
-          ...numericAttributes[code],
-          [bound]: parsedNum.data,
-        };
+      const [, code, bound] = rangeMatch;
+      if (code && (bound === 'min' || bound === 'max')) {
+        const parsedNum = finiteNumberStringSchema.safeParse(rawValue);
+        if (parsedNum.success) {
+          numericAttributes[code] = {
+            ...numericAttributes[code],
+            [bound]: parsedNum.data,
+          };
+        }
       }
       continue;
     }
@@ -169,11 +170,11 @@ export function serializeCatalogUrlParams(
 
   if (state.attributes) {
     for (const code of Object.keys(state.attributes).sort()) {
+      const rawValues = state.attributes[code];
+      if (!rawValues) continue;
       const values = Array.from(
         new Set(
-          state.attributes[code]
-            .map((v) => v.trim())
-            .filter((v) => v.length > 0),
+          rawValues.map((v) => v.trim()).filter((v) => v.length > 0),
         ),
       );
       if (values.length > 0) {
@@ -185,6 +186,7 @@ export function serializeCatalogUrlParams(
   if (state.numericAttributes) {
     for (const code of Object.keys(state.numericAttributes).sort()) {
       const range = state.numericAttributes[code];
+      if (!range) continue;
       if (range.min !== undefined && Number.isFinite(range.min)) {
         params.set(`attr.${code}.min`, String(range.min));
       }

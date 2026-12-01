@@ -35,7 +35,7 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 | `cart` *(frozen in Phase 7)* | `apps/storefront/src/store/slices/cartSlice.ts` | `minieshop_cart`, `minieshop_cart_prefs` | `items`, `isOpen`, `stockWarnings`, `couponInput`, `appliedCoupon`, `couponError`, `shippingMethod`, `shippingPricing`, `lastQuoteUpdatedAt`, `orderNote` |
 | `cartConstants` | `apps/storefront/src/store/slices/cartConstants.ts` | — | `FREE_SHIPPING_THRESHOLD_CENTS`, `MAX_ORDER_NOTE_LENGTH`, `DEFAULT_FALLBACK_STOCK`, `SHIPPING_OPTIONS`, `PROMO_COUPONS` |
 | `cartSelectors` | `apps/storefront/src/store/selectors/cartSelectors.ts` | — | Memoized `createSelector` derivations (`selectRecentCartProductIds`, totals, shipping, discounts) |
-| `cartStorage` | `apps/storefront/src/store/persistence/cartStorage.ts` | `minieshop_cart`, `minieshop_cart_prefs` | Safe versioned (`v2`) `localStorage` read/write & runtime type guards |
+| `cartStorage` | `apps/storefront/src/store/persistence/cartStorage.ts` | `minieshop_cart`, `minieshop_cart_prefs` | Safe versioned (`v2`) `localStorage` read/write & declarative Zod validation (`SHIPPING_METHOD_CODES`) |
 | `currency` | `apps/storefront/src/store/slices/currencySlice.ts` | `minieshop_currency` | Pure slice holding `currentCurrency` (`'BRL' \| 'USD' \| 'EUR'`) |
 | `currencyStorage` | `apps/storefront/src/store/persistence/currencyStorage.ts` | `minieshop_currency` | Safe `localStorage` hydration (`hydrateCurrencyState`) and persistence (`saveCurrencyPreference`) |
 
@@ -44,7 +44,7 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 ## Slice & Selector Details
 
 ### `cartSlice` (`apps/storefront/src/store/slices/cartSlice.ts`)
-- **Purity, Immutability & Freeze Policy:** All reducers are pure functions returning immutable snapshots with structural sharing for untouched `CartItem` objects and zero `localStorage` side effects. Reducer business logic is frozen from Phase 7 onward; UI components access helpers and state exclusively via `apps/storefront/src/hooks/useCart.ts`.
+- **Purity, Immutability & Freeze Policy:** All reducers are pure functions returning immutable snapshots with structural sharing for untouched `CartItem` objects and zero `localStorage` side effects. Reducer business logic is frozen from Phase 7 onward (only type-narrowing guards for `noUncheckedIndexedAccess` under `SDD-0007`); UI components access helpers and state exclusively via `apps/storefront/src/hooks/useCart.ts`.
 - **State (`CartState`):**
   - `items`: `CartItem[]` (integer-cents `MoneyDTO` prices, UUID string IDs) hydrated via `hydrateCartState()`
   - `isOpen`: `boolean` (`false`)
@@ -57,7 +57,7 @@ export const useAppSelector = useSelector.withTypes<RootState>();
   - `lastQuoteUpdatedAt`: `number` (monotonic timestamp guard for `applyCartQuote`)
   - `orderNote`: `string` (`maxLength = 200`)
 - **Actions:** `addToCart`, `updateQuantity`, `setStockWarning`, `removeFromCart`, `clearCart`, `setCouponInput`, `applyCoupon`, `removeCoupon`, `setShippingMethod`, `setOrderNote`, `openCart`, `closeCart`, `toggleCart`, `applyCartQuote`.
-- **Persistence (`createListenerMiddleware`):** Persists cart items on mutations **including `applyCartQuote`** (so server-repriced cart snapshots survive reloads). Order note edits use a 250ms debounce with a `pagehide` flush.
+- **Persistence (`createListenerMiddleware`):** Uses `cartPersistenceListener.startListening.withTypes<RootState>()` and persists cart items on mutations **including `applyCartQuote`** (so server-repriced cart snapshots survive reloads). Order note edits use a 250ms debounce with a `pagehide` flush.
 
 ### `cartSelectors` (`apps/storefront/src/store/selectors/cartSelectors.ts`)
 - **Base Input Selectors:** `selectCartState`, `selectCartItems`, `selectIsCartOpen`, `selectCartStockWarnings`, `selectCartCouponInput`, `selectCartAppliedCoupon`, `selectCartCouponError`, `selectCartShippingMethod`, `selectCartShippingPricing`, `selectCartShippingOptions`, `selectCartFreeShippingThresholdCents`, `selectLastQuoteUpdatedAt`, `selectCartOrderNote`.

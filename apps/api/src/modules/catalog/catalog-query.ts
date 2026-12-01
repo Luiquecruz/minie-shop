@@ -48,21 +48,14 @@ export interface ParsedProductListQuery extends ParsedCatalogFilters {
   cursor?: DecodedCursor;
 }
 
-export interface DecodedCursor {
-  s: ProductSort;
-  k: string | number;
-  id: string;
-  cur?: SupportedCurrency;
-}
+const cursorPayloadSchema = z.strictObject({
+  s: productSortSchema,
+  k: z.union([z.string(), z.number()]),
+  id: z.uuid(),
+  cur: supportedCurrencySchema.optional(),
+});
 
-const cursorPayloadSchema = z
-  .object({
-    s: productSortSchema,
-    k: z.union([z.string(), z.number()]),
-    id: z.string().uuid(),
-    cur: supportedCurrencySchema.optional(),
-  })
-  .strict();
+export type DecodedCursor = z.infer<typeof cursorPayloadSchema>;
 
 export function encodeCursor(payload: DecodedCursor): string {
   return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
@@ -73,20 +66,27 @@ export function decodeCursor(
   expectedSort: ProductSort,
   expectedCurrency: SupportedCurrency = 'BRL',
 ): DecodedCursor {
+  let rawPayload: unknown;
   try {
     const json = Buffer.from(raw, 'base64url').toString('utf8');
-    const parsed = cursorPayloadSchema.parse(JSON.parse(json));
-    if (parsed.s !== expectedSort) {
-      throw new Error('Cursor sort mismatch');
-    }
-    const cursorCurrency: SupportedCurrency = parsed.cur ?? 'BRL';
-    if (cursorCurrency !== expectedCurrency) {
-      throw new Error('Cursor currency mismatch');
-    }
-    return parsed;
+    rawPayload = JSON.parse(json) as unknown;
   } catch {
     throw validationError([{ path: 'cursor', message: 'Invalid or mismatched pagination cursor' }]);
   }
+
+  const parsed = cursorPayloadSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    throw validationError([{ path: 'cursor', message: 'Invalid or mismatched pagination cursor' }]);
+  }
+
+  if (parsed.data.s !== expectedSort) {
+    throw validationError([{ path: 'cursor', message: 'Invalid or mismatched pagination cursor' }]);
+  }
+  const cursorCurrency: SupportedCurrency = parsed.data.cur ?? 'BRL';
+  if (cursorCurrency !== expectedCurrency) {
+    throw validationError([{ path: 'cursor', message: 'Invalid or mismatched pagination cursor' }]);
+  }
+  return parsed.data;
 }
 
 const KNOWN_LIST_KEYS = new Set([
@@ -210,8 +210,10 @@ export function parseCatalogFilters(
 
       const rangeMatch = /^([a-z0-9_]+)\.(min|max)$/.exec(rest);
       if (rangeMatch) {
-        const code = rangeMatch[1]!;
-        const bound = rangeMatch[2] as 'min' | 'max';
+        const [, code, bound] = rangeMatch;
+        if (!code || (bound !== 'min' && bound !== 'max')) {
+          continue;
+        }
         const def = defsByCode.get(code);
         if (!def || !def.isFilterable) {
           details.push({
@@ -264,21 +266,32 @@ export function parseCatalogFilters(
           continue;
         }
 
+        let normalizedValues = values;
         if (def.dataType === 'boolean') {
-          const invalidBool = values.find((v) => v !== 'true' && v !== 'false');
-          if (invalidBool !== undefined) {
+          const parsedBooleans: string[] = [];
+          let hasInvalidBool = false;
+          for (const v of values) {
+            const parsedBool = z.stringbool().safeParse(v);
+            if (!parsedBool.success) {
+              hasInvalidBool = true;
+              break;
+            }
+            parsedBooleans.push(String(parsedBool.data));
+          }
+          if (hasInvalidBool) {
             details.push({
               path: key,
-              message: `Boolean attribute "${code}" only accepts "true" or "false"`,
+              message: `Boolean attribute "${code}" must be a boolean string (e.g. "true" or "false")`,
             });
             continue;
           }
+          normalizedValues = parsedBooleans;
         }
 
         discreteMap.set(code, {
           code,
           dataType: def.dataType,
-          values: Array.from(new Set(values)),
+          values: Array.from(new Set(normalizedValues)),
         });
         continue;
       }
@@ -346,12 +359,11 @@ export function parseCatalogFilters(
   const inStockRaw = getSingleStringParam(rawQuery, 'inStock', details);
   let inStock: boolean | undefined;
   if (inStockRaw !== undefined) {
-    if (inStockRaw === 'true') {
-      inStock = true;
-    } else if (inStockRaw === 'false') {
-      inStock = false;
+    const parsedInStock = z.stringbool().safeParse(inStockRaw.trim());
+    if (parsedInStock.success) {
+      inStock = parsedInStock.data;
     } else {
-      details.push({ path: 'inStock', message: 'inStock must be "true" or "false"' });
+      details.push({ path: 'inStock', message: 'inStock must be a valid boolean string' });
     }
   }
 

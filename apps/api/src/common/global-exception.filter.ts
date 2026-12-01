@@ -11,7 +11,7 @@ import {
   type ErrorCode,
   type ErrorDetail,
 } from '@minieshop/contracts';
-import { ZodError, type z } from 'zod';
+import { ZodError, z } from 'zod';
 import { AppHttpError, zodErrorToDetails } from './errors.js';
 
 function isZodError(value: unknown): value is ZodError {
@@ -25,27 +25,22 @@ function isZodError(value: unknown): value is ZodError {
   );
 }
 
-function extractZodDetails(error: { issues: ReadonlyArray<z.core.$ZodIssue> }): ErrorDetail[] {
-  return error.issues.map((issue) => ({
-    path: issue.path.length > 0 ? issue.path.map(String).join('.') : '_root',
-    message: issue.message,
-  }));
-}
-
 export function buildErrorResponse(params: {
   code: ErrorCode;
   message: string;
   requestId: string;
   details?: ErrorDetail[];
 }): ApiErrorResponse {
-  return apiErrorResponseSchema.parse({
+  const candidate: ApiErrorResponse = {
     error: {
       code: params.code,
       message: params.message,
       ...(params.details && params.details.length > 0 ? { details: params.details } : {}),
       requestId: params.requestId,
     },
-  });
+  };
+  const parsed = apiErrorResponseSchema.safeParse(candidate);
+  return parsed.success ? parsed.data : candidate;
 }
 
 function mapHttpStatusToErrorCode(statusCode: number): ErrorCode {
@@ -92,6 +87,21 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           },
           'Internal HTTP 5xx AppHttpError',
         );
+      } else if (exception.statusCode === 400 && exception.code === 'VALIDATION_ERROR') {
+        request.log.warn(
+          {
+            requestId,
+            method: request.method,
+            url: request.url,
+            ...(exception.validation
+              ? { validation: exception.validation }
+              : { details: exception.details }),
+            ...(process.env.NODE_ENV !== 'production' && exception.internalMessage
+              ? { pretty: exception.internalMessage }
+              : {}),
+          },
+          'Request validation failed',
+        );
       }
       const payload = buildErrorResponse({
         code: exception.code,
@@ -107,13 +117,23 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     }
 
     if (isZodError(exception)) {
+      const flattened = exception instanceof ZodError ? z.flattenError(exception) : undefined;
+      request.log.warn(
+        {
+          requestId,
+          method: request.method,
+          url: request.url,
+          ...(flattened ? { validation: flattened } : {}),
+          ...(process.env.NODE_ENV !== 'production' && exception instanceof ZodError
+            ? { pretty: z.prettifyError(exception) }
+            : {}),
+        },
+        'Request validation failed',
+      );
       const payload = buildErrorResponse({
         code: 'VALIDATION_ERROR',
         message: 'Validation failed',
-        details:
-          exception instanceof ZodError
-            ? zodErrorToDetails(exception)
-            : extractZodDetails(exception),
+        details: zodErrorToDetails(exception),
         requestId,
       });
       void reply.code(400).send(payload);

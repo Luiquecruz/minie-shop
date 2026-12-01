@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { staffRoleCodeSchema, type StaffRoleCode } from '@minieshop/contracts';
+import { z } from 'zod';
 import { DatabaseService } from '../database/database.service.js';
 import {
   InMemoryRateLimiter,
@@ -24,16 +25,20 @@ function parseArgs(argv: string[]): { email: string; roles: StaffRoleCode[]; ful
         'Passing --password on the command line is forbidden (leaks to shell history). Use STAFF_PASSWORD env or interactive prompt.',
       );
     }
-    if (arg === '--email' && argv[i + 1]) {
-      email = argv[++i]!;
+    const nextArg = argv[i + 1];
+    if (arg === '--email' && nextArg) {
+      email = nextArg;
+      i += 1;
     } else if (arg?.startsWith('--email=')) {
       email = arg.slice('--email='.length);
-    } else if (arg === '--role' && argv[i + 1]) {
-      rawRoles.push(...argv[++i]!.split(','));
+    } else if (arg === '--role' && nextArg) {
+      rawRoles.push(...nextArg.split(','));
+      i += 1;
     } else if (arg?.startsWith('--role=')) {
       rawRoles.push(...arg.slice('--role='.length).split(','));
-    } else if (arg === '--name' && argv[i + 1]) {
-      fullName = argv[++i]!;
+    } else if (arg === '--name' && nextArg) {
+      fullName = nextArg;
+      i += 1;
     } else if (arg?.startsWith('--name=')) {
       fullName = arg.slice('--name='.length);
     }
@@ -49,7 +54,13 @@ function parseArgs(argv: string[]): { email: string; roles: StaffRoleCode[]; ful
   const parsedRoles = rawRoles
     .map((r) => r.trim())
     .filter((r) => r.length > 0)
-    .map((r) => staffRoleCodeSchema.parse(r));
+    .map((r) => {
+      const parsed = staffRoleCodeSchema.safeParse(r);
+      if (!parsed.success) {
+        throw new Error(`Invalid staff role "${r}":\n${z.prettifyError(parsed.error)}`);
+      }
+      return parsed.data;
+    });
 
   return {
     email,

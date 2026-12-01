@@ -8,7 +8,7 @@ import {
   useInstantSearch,
   useSearchBox,
 } from 'react-instantsearch';
-import type { ProductCardDTO, SearchMode } from '@minieshop/contracts';
+import type { ProductCardDTO } from '@minieshop/contracts/catalog/client';
 import { Alert } from '@luiquecruz/ui/alert';
 import { Badge } from '@luiquecruz/ui/badge';
 import { Button } from '@luiquecruz/ui/button';
@@ -53,7 +53,7 @@ function extractTelemetryFromUserData(
     typeof first.query === 'string'
   ) {
     return {
-      mode: first.mode as SearchMode,
+      mode: first.mode,
       durationMs: first.durationMs,
       query: first.query,
     };

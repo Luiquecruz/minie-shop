@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { DatabaseService } from '../database/database.service.js';
 import {
   attributeDefinitions,
@@ -21,55 +22,86 @@ import { MediaService, S3StorageAdapter } from '../modules/media/index.js';
 import { PasswordService, RbacSeedService } from '../modules/identity/index.js';
 import { OutboxService } from '../modules/platform/index.js';
 
-interface FixtureCategory {
-  slug: string;
-  name: string;
-  parentSlug: string | null;
-  sortOrder: number;
-}
+const fixtureCategorySchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  parentSlug: z.string().nullable(),
+  sortOrder: z.number(),
+});
 
-interface FixtureAttributeDefinition {
-  code: string;
-  label: string;
-  dataType: 'string' | 'number' | 'boolean' | 'enum';
-  unit: string | null;
-  isFilterable: boolean;
-  showOnCard: boolean;
-  iconKey: string | null;
-  sortOrder: number;
-}
+const fixtureAttributeDefinitionSchema = z.object({
+  code: z.string(),
+  label: z.string(),
+  dataType: z.enum(['string', 'number', 'boolean', 'enum']),
+  unit: z.string().nullable(),
+  isFilterable: z.boolean(),
+  showOnCard: z.boolean(),
+  iconKey: z.string().nullable(),
+  sortOrder: z.number(),
+});
 
-interface FixtureVariant {
-  sku: string;
-  name: string;
-  attributes: Record<string, string>;
-  priceCents: number | null;
-  isDefault: boolean;
-  sortOrder: number;
-  stock: number;
-}
+const fixtureVariantSchema = z.object({
+  sku: z.string(),
+  name: z.string(),
+  attributes: z.record(z.string(), z.string()),
+  priceCents: z.number().nullable(),
+  isDefault: z.boolean(),
+  sortOrder: z.number(),
+  stock: z.number(),
+});
 
-interface FixtureProduct {
-  legacyId: number;
-  slug: string;
-  sku: string;
-  name: string;
-  description: string;
-  categorySlug: string;
-  regularPriceCents: number;
-  specialPriceCents: number | null;
-  currency: string;
-  ratingAverage: string;
-  ratingCount: number;
-  attributes: Record<string, unknown>;
-  imageFile: string | null;
-  variants: FixtureVariant[];
-}
+const fixtureProductSchema = z.object({
+  legacyId: z.number(),
+  slug: z.string(),
+  sku: z.string(),
+  name: z.string(),
+  description: z.string(),
+  categorySlug: z.string(),
+  regularPriceCents: z.number(),
+  specialPriceCents: z.number().nullable(),
+  currency: z.string(),
+  ratingAverage: z.string(),
+  ratingCount: z.number(),
+  attributes: z.record(z.string(), z.unknown()),
+  imageFile: z.string().nullable(),
+  variants: z.array(fixtureVariantSchema),
+});
 
-export interface CatalogFixture {
-  categories: FixtureCategory[];
-  attributeDefinitions: FixtureAttributeDefinition[];
-  products: FixtureProduct[];
+const catalogFixtureSchema = z.object({
+  categories: z.array(fixtureCategorySchema),
+  attributeDefinitions: z.array(fixtureAttributeDefinitionSchema),
+  products: z.array(fixtureProductSchema),
+});
+
+export type CatalogFixture = z.infer<typeof catalogFixtureSchema>;
+
+const categoryComplementsFixtureSchema = z.object({
+  complements: z.array(
+    z.object({
+      categorySlug: z.string(),
+      complementCategorySlug: z.string(),
+      position: z.number(),
+    }),
+  ),
+});
+
+const manualRelationsFixtureSchema = z.object({
+  relations: z.array(
+    z.object({
+      productSlug: z.string(),
+      relatedProductSlug: z.string(),
+      type: z.enum(['related', 'upsell', 'cross_sell']),
+      position: z.number(),
+    }),
+  ),
+});
+
+function parseSeedJson<T>(schema: z.ZodType<T>, raw: string, filename: string): T {
+  const parsed = schema.safeParse(JSON.parse(raw) as unknown);
+  if (!parsed.success) {
+    throw new Error(`Invalid seed fixture "${filename}":\n${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
 }
 
 export interface SeedSummary {
@@ -97,7 +129,7 @@ export async function runSeed(options?: {
   const fixtureDir = options?.fixtureDir ?? resolve(process.cwd(), 'seed');
 
   const rawFixture = await readFile(resolve(fixtureDir, 'catalog-fixture.json'), 'utf8');
-  const fixture = JSON.parse(rawFixture) as CatalogFixture;
+  const fixture = parseSeedJson(catalogFixtureSchema, rawFixture, 'catalog-fixture.json');
 
   let variantsCount = 0;
   let imagesUploaded = 0;
@@ -407,13 +439,11 @@ export async function runSeed(options?: {
 
     // 4.5 Upsert category complements from versioned JSON (R02)
     const rawComplements = await readFile(resolve(fixtureDir, 'category-complements.json'), 'utf8');
-    const complementsFixture = JSON.parse(rawComplements) as {
-      complements: Array<{
-        categorySlug: string;
-        complementCategorySlug: string;
-        position: number;
-      }>;
-    };
+    const complementsFixture = parseSeedJson(
+      categoryComplementsFixtureSchema,
+      rawComplements,
+      'category-complements.json',
+    );
 
     let categoryComplementsCount = 0;
     for (const rule of complementsFixture.complements) {
@@ -443,14 +473,11 @@ export async function runSeed(options?: {
 
     // 4.6 Upsert curated manual relations from versioned JSON (R03)
     const rawManualRelations = await readFile(resolve(fixtureDir, 'manual-relations.json'), 'utf8');
-    const manualRelationsFixture = JSON.parse(rawManualRelations) as {
-      relations: Array<{
-        productSlug: string;
-        relatedProductSlug: string;
-        type: 'related' | 'upsell' | 'cross_sell';
-        position: number;
-      }>;
-    };
+    const manualRelationsFixture = parseSeedJson(
+      manualRelationsFixtureSchema,
+      rawManualRelations,
+      'manual-relations.json',
+    );
 
     const seededProductsForMap = await databaseService.db
       .select({ id: products.id, slug: products.slug })

@@ -172,7 +172,9 @@ export const CartOrderSummary = memo(function CartOrderSummary({
         <div className="flex items-center justify-between gap-2 text-fg">
           <dt>
             {t('cart.shippingLine', {
-              name: getShippingName(selectedShipping.id, selectedShipping.name),
+              name: selectedShipping
+                ? getShippingName(selectedShipping.id, selectedShipping.name)
+                : getShippingName(shippingMethod, shippingMethod),
             })}
           </dt>
           <dd className="m-0 font-semibold tabular-nums text-fg-heading">

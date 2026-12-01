@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { ProductCardDTO } from '@minieshop/contracts';
+import type { ProductCardDTO } from '@minieshop/contracts/catalog/client';
 import { Alert } from '@luiquecruz/ui/alert';
 import * as Card from '@luiquecruz/ui/card';
 import * as Carousel from '@luiquecruz/ui/carousel';

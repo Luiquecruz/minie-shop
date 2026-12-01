@@ -33,9 +33,9 @@ export class OllamaEmbeddingProvider implements EmbeddingProvider {
       config?.modelName === undefined ||
       config?.dimensions === undefined;
     const env = needsEnv ? loadEnv() : null;
-    this.baseUrl = (config?.baseUrl ?? env!.EMBEDDINGS_BASE_URL).replace(/\/+$/, '');
-    this.modelName = config?.modelName ?? env!.EMBEDDINGS_MODEL;
-    this.dimensions = config?.dimensions ?? env!.EMBEDDINGS_DIMENSIONS;
+    this.baseUrl = (config?.baseUrl ?? env?.EMBEDDINGS_BASE_URL ?? '').replace(/\/+$/, '');
+    this.modelName = config?.modelName ?? env?.EMBEDDINGS_MODEL ?? '';
+    this.dimensions = config?.dimensions ?? env?.EMBEDDINGS_DIMENSIONS ?? 768;
     this.maxRetries = config?.maxRetries ?? 2;
     this.defaultTimeoutMs = config?.defaultTimeoutMs ?? 30_000;
   }

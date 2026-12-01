@@ -291,7 +291,8 @@ describe('Recommendations Integration R05.2, R05.3 & R05.5', () => {
     const crossSellSpy = vi.spyOn(repository, 'getCrossSell');
 
     const manyProducts = Array.from({ length: 24 }, (_, idx) => ({
-      ...FIXTURE_PRODUCTS_DETAIL[idx % FIXTURE_PRODUCTS_DETAIL.length],
+      ...(FIXTURE_PRODUCTS_DETAIL[idx % FIXTURE_PRODUCTS_DETAIL.length] ??
+        FIXTURE_PRODUCTS_DETAIL[0]),
       inStock: true,
       id: `80000000-0000-4000-8000-${String(idx + 1).padStart(12, '0')}`,
       slug: `item-${idx + 1}`,
@@ -304,7 +305,7 @@ describe('Recommendations Integration R05.2, R05.3 & R05.5', () => {
       expect(crossSellSpy).toHaveBeenCalledTimes(1);
     });
 
-    const calledIds = crossSellSpy.mock.calls[0][0].productIds;
+    const calledIds = crossSellSpy.mock.calls[0]?.[0].productIds ?? [];
     expect(calledIds).toHaveLength(20);
     expect(calledIds[0]).toBe('80000000-0000-4000-8000-000000000024');
     expect(calledIds[19]).toBe('80000000-0000-4000-8000-000000000005');

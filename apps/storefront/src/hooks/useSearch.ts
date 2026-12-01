@@ -45,7 +45,7 @@ export function useStorefrontSearchClient(): StorefrontSearchClient {
  */
 export function useSearchSuggestQuery(
   query: string,
-  enabled: boolean = true,
+  enabled = true,
   limit: number = MAX_SUGGEST_LIMIT,
 ) {
   const repository = useProductRepository();

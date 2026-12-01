@@ -77,7 +77,7 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     // Once quote settles, prices update to USD, live region announces update, and Checkout becomes enabled
     await waitFor(() => {
       expect(quoteSpy).toHaveBeenCalledTimes(1);
-      expect(store.getState().cart.items[0].price.currency).toBe('USD');
+      expect(store.getState().cart.items[0]?.price.currency).toBe('USD');
       expect(screen.queryByLabelText(/Updating item price/i)).not.toBeInTheDocument();
     });
     expect(screen.getByRole('status')).toHaveTextContent(/Cart subtotal in USD/i);
@@ -128,7 +128,7 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     await user.click(screen.getByRole('button', { name: /Retry/i }));
 
     await waitFor(() => {
-      expect(store.getState().cart.items[0].price.currency).toBe('EUR');
+      expect(store.getState().cart.items[0]?.price.currency).toBe('EUR');
       expect(screen.getByRole('button', { name: /Proceed to Checkout/i })).toBeEnabled();
     });
   });
@@ -228,8 +228,8 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     store.dispatch(addToCart({ product: productB, quantity: 1 }));
     await waitFor(() => {
       expect(quoteSpy).toHaveBeenCalledTimes(2);
-      expect(store.getState().cart.items[0].price.amount).toBe(44_900);
-      expect(store.getState().cart.items[0].inStock).toBe(false);
+      expect(store.getState().cart.items[0]?.price.amount).toBe(44_900);
+      expect(store.getState().cart.items[0]?.inStock).toBe(false);
     });
 
     // Close MiniCart (unmounts), remove B, then reopen MiniCart -> must NOT revert A to 1st cached quote
@@ -237,8 +237,8 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     store.dispatch(removeFromCart(productB.id));
     store.dispatch(openCart());
     await waitFor(() => expect(quoteSpy).toHaveBeenCalledTimes(3));
-    expect(store.getState().cart.items[0].price.amount).toBe(44_900);
-    expect(store.getState().cart.items[0].inStock).toBe(false);
+    expect(store.getState().cart.items[0]?.price.amount).toBe(44_900);
+    expect(store.getState().cart.items[0]?.inStock).toBe(false);
   });
 
   it('recovers USD totals cleanly across USD -> BRL -> USD cached round-trip switches', async () => {
@@ -269,7 +269,7 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
 
     // 1. Initial USD quote
     await waitFor(() => {
-      expect(store.getState().cart.items[0].price.currency).toBe('USD');
+      expect(store.getState().cart.items[0]?.price.currency).toBe('USD');
     });
 
     // 2. Switch to BRL -> BRL quote (newer updatedAt)
@@ -278,7 +278,7 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
       'BRL',
     );
     await waitFor(() => {
-      expect(store.getState().cart.items[0].price.currency).toBe('BRL');
+      expect(store.getState().cart.items[0]?.price.currency).toBe('BRL');
     });
 
     // 3. Switch back to USD -> even though USD cache entry has older updatedAt,
@@ -289,7 +289,7 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     );
     await waitFor(() => {
       expect(quoteSpy).toHaveBeenCalledTimes(3);
-      expect(store.getState().cart.items[0].price.currency).toBe('USD');
+      expect(store.getState().cart.items[0]?.price.currency).toBe('USD');
     });
     expect(screen.getByRole('button', { name: /Proceed to Checkout/i })).toBeEnabled();
   });
@@ -369,7 +369,7 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     });
 
     // Incomplete quote was rejected -> cart remains in BRL, shipping/summary/free-shipping remain hidden
-    expect(store.getState().cart.items[0].price.currency).toBe('BRL');
+    expect(store.getState().cart.items[0]?.price.currency).toBe('BRL');
     expect(
       screen.queryByText(/more for free Standard Delivery/i),
     ).not.toBeInTheDocument();
@@ -386,8 +386,8 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     await user.click(screen.getByRole('button', { name: /Retry/i }));
 
     await waitFor(() => {
-      expect(store.getState().cart.items[0].price.currency).toBe('USD');
-      expect(store.getState().cart.items[1].price.currency).toBe('USD');
+      expect(store.getState().cart.items[0]?.price.currency).toBe('USD');
+      expect(store.getState().cart.items[1]?.price.currency).toBe('USD');
     });
     expect(screen.getByText(/more for free Standard Delivery/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Proceed to Checkout/i })).toBeEnabled();

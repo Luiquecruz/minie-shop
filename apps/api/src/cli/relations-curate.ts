@@ -6,7 +6,10 @@ import { RelationsService, type RelationType } from '../modules/recommendations/
 function parseFlag(args: string[], flag: string): string | undefined {
   const eqPrefix = `${flag}=`;
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i]!;
+    const arg = args[i];
+    if (!arg) {
+      continue;
+    }
     if (arg.startsWith(eqPrefix)) {
       return arg.slice(eqPrefix.length);
     }
@@ -20,9 +23,13 @@ function parseFlag(args: string[], flag: string): string | undefined {
 function parsePositionalArgs(args: string[]): string[] {
   const positional: string[] = [];
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i]!;
+    const arg = args[i];
+    if (!arg) {
+      continue;
+    }
     if (arg.startsWith('--')) {
-      if (!arg.includes('=') && args[i + 1] !== undefined && !args[i + 1]!.startsWith('--')) {
+      const nextArg = args[i + 1];
+      if (!arg.includes('=') && nextArg !== undefined && !nextArg.startsWith('--')) {
         i += 1;
       }
       continue;

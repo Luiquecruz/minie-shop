@@ -1,4 +1,4 @@
-import type { ErrorCode, ErrorDetail } from '@minieshop/contracts';
+import type { ErrorCode, ErrorDetail } from '@minieshop/contracts/catalog/client';
 import type { z } from 'zod';
 
 export type ContractIssue = z.core.$ZodIssue;

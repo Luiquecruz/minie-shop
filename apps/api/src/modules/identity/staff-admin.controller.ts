@@ -13,6 +13,7 @@ import {
   updateStaffRolesRequestSchema,
   updateStaffRolesResponseSchema,
 } from '@minieshop/contracts';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { loadEnv } from '../../config/env.js';
 import { AuditService, type AuditContext } from '../platform/index.js';
@@ -27,7 +28,7 @@ import { getSessionCookieName, SessionService } from './session.service.js';
 import { StaffAdminService } from './staff-admin.service.js';
 import type { RequestWithIdentity, StaffPrincipal } from './types.js';
 
-const uuidParamSchema = z.object({ id: z.string().uuid('Invalid staff ID') });
+const uuidParamSchema = z.strictObject({ id: z.uuid({ error: 'Invalid staff ID' }) });
 
 function extractAuditContext(request: RequestWithIdentity): AuditContext {
   return {
@@ -58,7 +59,9 @@ export class StaffAdminController {
     @Req() request: RequestWithIdentity,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const body = staffLoginRequestSchema.parse(rawBody);
+    const body = parseInput(staffLoginRequestSchema, rawBody, {
+      schemaName: 'staffLoginRequestSchema',
+    });
     const env = loadEnv();
     const cookieName = getSessionCookieName('staff', env.COOKIE_SECURE);
     const existingRawToken =
@@ -134,7 +137,9 @@ export class StaffAdminController {
     @Req() request: RequestWithIdentity,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const query = adminCustomerListQuerySchema.parse(rawQuery);
+    const query = parseInput(adminCustomerListQuerySchema, rawQuery, {
+      schemaName: 'adminCustomerListQuerySchema',
+    });
     const result = await this.staffAdminService.listCustomers(query, {
       actorStaffId: staff.staffUserId,
       context: extractAuditContext(request),
@@ -160,8 +165,10 @@ export class StaffAdminController {
     @Req() request: RequestWithIdentity,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { id } = uuidParamSchema.parse({ id: rawId });
-    const body = updateStaffRolesRequestSchema.parse(rawBody);
+    const { id } = parseInput(uuidParamSchema, { id: rawId }, { schemaName: 'uuidParamSchema' });
+    const body = parseInput(updateStaffRolesRequestSchema, rawBody, {
+      schemaName: 'updateStaffRolesRequestSchema',
+    });
     const result = await this.staffAdminService.updateStaffRoles({
       actorStaffId: staff.staffUserId,
       targetStaffId: id,
@@ -178,7 +185,9 @@ export class StaffAdminController {
     @Query() rawQuery: Record<string, unknown>,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const query = auditLogQuerySchema.parse(rawQuery);
+    const query = parseInput(auditLogQuerySchema, rawQuery, {
+      schemaName: 'auditLogQuerySchema',
+    });
     const result = await this.auditService.queryLogs(query);
     const payload = parseOutput(auditLogResponseSchema, result);
     await reply.code(200).send(payload);

@@ -1,10 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 
-const booleanEnvSchema = z
-  .enum(['true', 'false', '1', '0'])
-  .default('false')
-  .transform((value) => value === 'true' || value === '1');
+const booleanEnvSchema = z.stringbool().default(false);
 
 export const DEV_DEFAULT_COOKIE_SECRET = 'minieshop-dev-cookie-secret-change-me';
 export const DEV_DEFAULT_CSRF_SECRET = 'minieshop-dev-csrf-secret-change-me-32chars';
@@ -17,16 +14,16 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   HOST: z.string().min(1).default('0.0.0.0'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
-  DATABASE_URL: z.string().url('DATABASE_URL must be a valid PostgreSQL connection URL'),
-  S3_ENDPOINT: z.string().url('S3_ENDPOINT must be a valid URL'),
-  S3_PUBLIC_ENDPOINT: z.string().url('S3_PUBLIC_ENDPOINT must be a valid URL'),
+  DATABASE_URL: z.url({ error: 'DATABASE_URL must be a valid PostgreSQL connection URL' }),
+  S3_ENDPOINT: z.url({ error: 'S3_ENDPOINT must be a valid URL' }),
+  S3_PUBLIC_ENDPOINT: z.url({ error: 'S3_PUBLIC_ENDPOINT must be a valid URL' }),
   S3_REGION: z.string().min(1).default('us-east-1'),
   S3_ACCESS_KEY_ID: z.string().min(1, 'S3_ACCESS_KEY_ID is required'),
   S3_SECRET_ACCESS_KEY: z.string().min(1, 'S3_SECRET_ACCESS_KEY is required'),
   S3_PUBLIC_BUCKET: z.string().min(1, 'S3_PUBLIC_BUCKET is required'),
   S3_PRIVATE_BUCKET: z.string().min(1, 'S3_PRIVATE_BUCKET is required'),
   CORS_ORIGINS: z.string().default('http://localhost:5199'),
-  STOREFRONT_URL: z.string().url('STOREFRONT_URL must be a valid URL').default('http://localhost:5199'),
+  STOREFRONT_URL: z.url({ error: 'STOREFRONT_URL must be a valid URL' }).default('http://localhost:5199'),
   COOKIE_SECRET: z
     .string()
     .min(16, 'COOKIE_SECRET must be at least 16 characters')
@@ -60,7 +57,7 @@ export const envSchema = z.object({
   ADMIN_EMAIL: z.string().default(DEV_DEFAULT_ADMIN_EMAIL),
   ADMIN_PASSWORD: z.string().default(DEV_DEFAULT_ADMIN_PASSWORD),
   CHAOS_ENABLED: booleanEnvSchema,
-  MEILI_HOST: z.string().url('MEILI_HOST must be a valid URL').default('http://localhost:7700'),
+  MEILI_HOST: z.url({ error: 'MEILI_HOST must be a valid URL' }).default('http://localhost:7700'),
   MEILI_API_KEY: z.string().optional(),
   MEILI_API_KEY_FILE: z.string().optional(),
   MEILI_MASTER_KEY: z.string().optional(),
@@ -72,7 +69,7 @@ export const envSchema = z.object({
   WORKER_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(50).default(5),
   OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(7),
   EMBEDDINGS_PROVIDER: z.enum(['ollama', 'fake']).default('ollama'),
-  EMBEDDINGS_BASE_URL: z.string().url().default('http://localhost:11434'),
+  EMBEDDINGS_BASE_URL: z.url().default('http://localhost:11434'),
   EMBEDDINGS_MODEL: z.string().min(1).default('embeddinggemma-2'),
   EMBEDDINGS_DIMENSIONS: z.coerce.number().int().min(1).max(4096).default(768),
   EMBEDDINGS_QUERY_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(4_000),
@@ -173,10 +170,7 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): Env {
 
   const parsed = envSchema.safeParse(raw);
   if (!parsed.success) {
-    const details = parsed.error.issues
-      .map((issue) => `  - ${issue.path.join('.') || 'ENV'}: ${issue.message}`)
-      .join('\n');
-    throw new Error(`Invalid environment configuration:\n${details}`);
+    throw new Error(`Invalid environment configuration:\n${z.prettifyError(parsed.error)}`);
   }
 
   if (raw === process.env) {

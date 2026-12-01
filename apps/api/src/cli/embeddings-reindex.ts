@@ -84,9 +84,18 @@ async function runEmbeddingsReindex(): Promise<void> {
           { timeoutMs: 120_000 },
         );
 
+        if (vectors.length !== toEmbed.length) {
+          throw new Error(
+            `Embedding count mismatch: expected ${toEmbed.length} vectors, got ${vectors.length}`,
+          );
+        }
+
         for (let i = 0; i < toEmbed.length; i++) {
-          const item = toEmbed[i]!;
-          const vec = vectors[i]!;
+          const item = toEmbed[i];
+          const vec = vectors[i];
+          if (!item || !vec) {
+            throw new Error(`Missing embedding vector at batch index ${i}`);
+          }
           await catalogService.upsertProductEmbedding({
             productId: item.productId,
             embedding: vec,

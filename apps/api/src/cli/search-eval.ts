@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { z } from 'zod';
 import { loadEnv } from '../config/env.js';
 import { DatabaseService } from '../database/database.service.js';
 import { CatalogService } from '../modules/catalog/index.js';
@@ -11,12 +12,14 @@ import {
   type IndexableDocumentWithVectors,
 } from '../modules/search/index.js';
 
-interface EvalQueryCase {
-  id: string;
-  type: string;
-  query: string;
-  expectedSlugs: string[];
-}
+const evalQueryCaseSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  query: z.string(),
+  expectedSlugs: z.array(z.string()),
+});
+
+type EvalQueryCase = z.infer<typeof evalQueryCaseSchema>;
 
 interface ConfigMetrics {
   config: string;
@@ -49,7 +52,11 @@ async function runEval(): Promise<void> {
     resolve(process.cwd(), 'seed/search-eval-queries.json'),
     'utf8',
   );
-  const cases = JSON.parse(rawQueries) as EvalQueryCase[];
+  const parsedCases = z.array(evalQueryCaseSchema).safeParse(JSON.parse(rawQueries) as unknown);
+  if (!parsedCases.success) {
+    throw new Error(`Invalid search-eval-queries.json:\n${z.prettifyError(parsedCases.error)}`);
+  }
+  const cases = parsedCases.data;
   const positiveCases = cases.filter((c) => c.expectedSlugs.length > 0);
   const negativeCases = cases.filter((c) => c.expectedSlugs.length === 0);
 

@@ -14,7 +14,7 @@ import { loadEnv, resetEnvCache } from '../config/env.js';
 import { DatabaseService } from '../database/database.service.js';
 import { emailTokens } from '../database/schema/index.js';
 import {
-  InMemoryMailTransport,
+  type InMemoryMailTransport,
   MAIL_TRANSPORT_TOKEN,
   MailerOutboxHandler,
   RATE_LIMITER_TOKEN,

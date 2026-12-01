@@ -12,6 +12,7 @@
     "declarationMap": false,
     "sourceMap": false,
     "isolatedModules": true,
+    "verbatimModuleSyntax": true,
     "allowJs": false,
     "allowImportingTsExtensions": false
   }

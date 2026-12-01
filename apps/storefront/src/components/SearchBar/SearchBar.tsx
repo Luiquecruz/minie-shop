@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useLocation, useMatch, useNavigate } from 'react-router-dom';
-import type { SearchSuggestionDTO } from '@minieshop/contracts';
+import type { SearchSuggestionDTO } from '@minieshop/contracts/search/client';
 import { useCombobox } from '@luiquecruz/ui/combobox';
 import { IconButton } from '@luiquecruz/ui/icon-button';
 import { Spinner } from '@luiquecruz/ui/spinner';

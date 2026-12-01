@@ -5,16 +5,16 @@ import {
   searchResponseSchema,
   searchSuggestResponseSchema,
   supportedCurrencySchema,
-  type SupportedCurrency,
 } from '@minieshop/contracts';
 import { z } from 'zod';
 import { sendWithPublicCache } from '../../common/http-cache.js';
+import { parseInput } from '../../common/parse-input.js';
 import { parseOutput } from '../../common/parse-response.js';
 import { SearchService } from './search.service.js';
 
 const nonNegIntString = z
   .string()
-  .regex(/^\d+$/, 'Must be a non-negative integer')
+  .regex(/^\d+$/, { error: 'Must be a non-negative integer' })
   .transform((v) => Number(v));
 
 const currencyQuerySchema = z.preprocess(
@@ -23,25 +23,21 @@ const currencyQuerySchema = z.preprocess(
 );
 
 const searchQuerySchema = z
-  .object({
-    q: z.string().trim().min(1, 'Query parameter "q" is required'),
+  .strictObject({
+    q: z.string().trim().min(1, { error: 'Query parameter "q" is required' }),
     limit: nonNegIntString
-      .refine((v) => v >= 1 && v <= 60, { message: 'limit must be between 1 and 60' })
+      .refine((v) => v >= 1 && v <= 60, { error: 'limit must be between 1 and 60' })
       .optional(),
     offset: nonNegIntString
-      .refine((v) => v >= 0 && v <= 200, { message: 'offset must be between 0 and 200' })
+      .refine((v) => v >= 0 && v <= 200, { error: 'offset must be between 0 and 200' })
       .optional(),
     category: z.string().trim().min(1).optional(),
     minPrice: nonNegIntString.optional(),
     maxPrice: nonNegIntString.optional(),
-    inStock: z
-      .enum(['true', 'false'])
-      .transform((v) => v === 'true')
-      .optional(),
+    inStock: z.stringbool().optional(),
     mode: searchRequestedModeSchema.optional(),
-    currency: currencyQuerySchema.optional(),
+    currency: currencyQuerySchema.default('BRL'),
   })
-  .strict()
   .superRefine((data, ctx) => {
     if (
       data.minPrice !== undefined &&
@@ -56,14 +52,12 @@ const searchQuerySchema = z
     }
   });
 
-const suggestQuerySchema = z
-  .object({
-    q: z.string().trim().min(1, 'Query parameter "q" is required'),
-    limit: nonNegIntString
-      .refine((v) => v >= 1 && v <= 8, { message: 'limit must be between 1 and 8' })
-      .optional(),
-  })
-  .strict();
+const suggestQuerySchema = z.strictObject({
+  q: z.string().trim().min(1, { error: 'Query parameter "q" is required' }),
+  limit: nonNegIntString
+    .refine((v) => v >= 1 && v <= 8, { error: 'limit must be between 1 and 8' })
+    .optional(),
+});
 
 @Controller('search')
 export class SearchController {
@@ -74,7 +68,9 @@ export class SearchController {
 
   @Get()
   async search(@Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
-    const parsed = searchQuerySchema.parse(request.query ?? {});
+    const parsed = parseInput(searchQuerySchema, request.query ?? {}, {
+      schemaName: 'searchQuerySchema',
+    });
     const requestId = typeof request.id === 'string' ? request.id : String(request.id ?? 'unknown');
 
     const abortController = new AbortController();
@@ -96,7 +92,7 @@ export class SearchController {
           maxPrice: parsed.maxPrice,
           inStock: parsed.inStock,
           mode: parsed.mode ?? 'hybrid',
-          currency: (parsed.currency ?? 'BRL') as SupportedCurrency,
+          currency: parsed.currency,
         },
         { requestId, logger: request.log, signal: abortController.signal },
       );
@@ -114,7 +110,9 @@ export class SearchController {
 
   @Get('suggest')
   async suggest(@Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
-    const parsed = suggestQuerySchema.parse(request.query ?? {});
+    const parsed = parseInput(suggestQuerySchema, request.query ?? {}, {
+      schemaName: 'suggestQuerySchema',
+    });
     const requestId = typeof request.id === 'string' ? request.id : String(request.id ?? 'unknown');
 
     const result = await this.searchService.suggest(parsed.q, parsed.limit ?? 8, {

@@ -70,9 +70,11 @@ describe('I03 — React Email Templates (pt-BR) & ResendMailTransport (mock HTTP
 
     assert.equal(res.messageId, 're_test_123');
     assert.equal(captured.length, 1);
-    assert.equal(captured[0]!.url, 'https://api.resend.com/emails');
+    const firstCall = captured[0];
+    assert.ok(firstCall);
+    assert.equal(firstCall.url, 'https://api.resend.com/emails');
     assert.equal(
-      (captured[0]!.init?.headers as Record<string, string>).authorization,
+      (firstCall.init?.headers as Record<string, string>).authorization,
       'Bearer re_secret_test_key',
     );
 

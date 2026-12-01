@@ -1,31 +1,40 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { z } from 'zod';
 import { buildProductsIndexSettings } from '../modules/search/index.js';
 
 const SEARCH_KEY_UID = '11111111-1111-4111-8111-111111110001';
 const WORKER_KEY_UID = '11111111-1111-4111-8111-111111110002';
 
-interface MeiliTaskResponse {
-  taskUid?: number;
-  uid?: number;
-  status?: string;
-  error?: { message?: string; code?: string };
+const meiliTaskResponseSchema = z.object({
+  taskUid: z.number().optional(),
+  uid: z.number().optional(),
+  status: z.string().optional(),
+  error: z.object({ message: z.string().nullish(), code: z.string().nullish() }).nullish(),
+});
+
+const meiliKeyResponseSchema = z.object({
+  uid: z.string(),
+  key: z.string(),
+  name: z.string().nullable(),
+  actions: z.array(z.string()),
+  indexes: z.array(z.string()),
+});
+
+function parseMeiliPayload<T>(schema: z.ZodType<T>, data: unknown, context: string): T {
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(`Unexpected Meilisearch ${context} payload:\n${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
 }
 
-interface MeiliKeyResponse {
-  uid: string;
-  key: string;
-  name: string | null;
-  actions: string[];
-  indexes: string[];
-}
-
-async function meiliFetch<T>(
+async function meiliFetch(
   baseUrl: string,
   masterKey: string,
   path: string,
   init?: RequestInit,
-): Promise<{ status: number; data: T }> {
+): Promise<{ status: number; data: unknown }> {
   const res = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: {
@@ -35,7 +44,7 @@ async function meiliFetch<T>(
     },
   });
   const text = await res.text();
-  const data = (text.length > 0 ? JSON.parse(text) : {}) as T;
+  const data: unknown = text.length > 0 ? (JSON.parse(text) as unknown) : {};
   return { status: res.status, data };
 }
 
@@ -47,13 +56,17 @@ async function waitForTask(
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const { data } = await meiliFetch<MeiliTaskResponse>(baseUrl, masterKey, `/tasks/${taskUid}`);
-    if (data.status === 'succeeded') {
+    const { status, data } = await meiliFetch(baseUrl, masterKey, `/tasks/${taskUid}`);
+    if (status !== 200) {
+      throw new Error(`Meilisearch task status check failed (${status})`);
+    }
+    const task = parseMeiliPayload(meiliTaskResponseSchema, data, `task ${taskUid}`);
+    if (task.status === 'succeeded') {
       return;
     }
-    if (data.status === 'failed' || data.status === 'canceled') {
+    if (task.status === 'failed' || task.status === 'canceled') {
       throw new Error(
-        `Meilisearch task ${taskUid} ${data.status}: ${data.error?.message ?? 'unknown error'}`,
+        `Meilisearch task ${taskUid} ${task.status}: ${task.error?.message ?? 'unknown error'}`,
       );
     }
     await new Promise((resolve) => setTimeout(resolve, 150));
@@ -72,12 +85,15 @@ async function ensureScopedKey(
     indexes: string[];
   },
 ): Promise<string> {
-  const existing = await meiliFetch<MeiliKeyResponse>(baseUrl, masterKey, `/keys/${spec.uid}`);
-  if (existing.status === 200 && existing.data.key) {
-    return existing.data.key;
+  const existing = await meiliFetch(baseUrl, masterKey, `/keys/${spec.uid}`);
+  if (existing.status === 200) {
+    const existingKey = parseMeiliPayload(meiliKeyResponseSchema, existing.data, `key ${spec.uid}`);
+    if (existingKey.key) {
+      return existingKey.key;
+    }
   }
 
-  const created = await meiliFetch<MeiliKeyResponse>(baseUrl, masterKey, '/keys', {
+  const created = await meiliFetch(baseUrl, masterKey, '/keys', {
     method: 'POST',
     body: JSON.stringify({
       uid: spec.uid,
@@ -89,12 +105,16 @@ async function ensureScopedKey(
     }),
   });
 
-  if (created.status !== 201 || !created.data.key) {
+  if (created.status !== 201) {
     throw new Error(
       `Failed to create Meilisearch key "${spec.name}" (status ${created.status}): ${JSON.stringify(created.data)}`,
     );
   }
-  return created.data.key;
+  const createdKey = parseMeiliPayload(meiliKeyResponseSchema, created.data, `create key ${spec.name}`);
+  if (!createdKey.key) {
+    throw new Error(`Meilisearch key "${spec.name}" returned empty key`);
+  }
+  return createdKey.key;
 }
 
 async function run(): Promise<void> {
@@ -112,21 +132,21 @@ async function run(): Promise<void> {
   const embedderName = process.env.MEILI_EMBEDDER_NAME ?? 'semantic';
 
   // 1. Ensure index exists with primaryKey='id'
-  const indexCheck = await meiliFetch<Record<string, unknown>>(
-    baseUrl,
-    masterKey,
-    `/indexes/${indexUid}`,
-  );
+  const indexCheck = await meiliFetch(baseUrl, masterKey, `/indexes/${indexUid}`);
   if (indexCheck.status === 404) {
     console.log(`[search:init] Creating index "${indexUid}" (primaryKey=id)...`);
-    const created = await meiliFetch<MeiliTaskResponse>(baseUrl, masterKey, '/indexes', {
+    const created = await meiliFetch(baseUrl, masterKey, '/indexes', {
       method: 'POST',
       body: JSON.stringify({ uid: indexUid, primaryKey: 'id' }),
     });
-    if (created.status !== 202 || created.data.taskUid === undefined) {
+    const createdTask =
+      created.status === 202
+        ? parseMeiliPayload(meiliTaskResponseSchema, created.data, `create index ${indexUid}`)
+        : null;
+    if (!createdTask || createdTask.taskUid === undefined) {
       throw new Error(`Failed to create index "${indexUid}": ${JSON.stringify(created.data)}`);
     }
-    await waitForTask(baseUrl, masterKey, created.data.taskUid);
+    await waitForTask(baseUrl, masterKey, createdTask.taskUid);
   } else if (indexCheck.status !== 200) {
     throw new Error(`Unexpected response checking index "${indexUid}": ${indexCheck.status}`);
   }
@@ -138,19 +158,18 @@ async function run(): Promise<void> {
   });
 
   console.log(`[search:init] Applying settings to index "${indexUid}"...`);
-  const settingsRes = await meiliFetch<MeiliTaskResponse>(
-    baseUrl,
-    masterKey,
-    `/indexes/${indexUid}/settings`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(settings),
-    },
-  );
-  if (settingsRes.status !== 202 || settingsRes.data.taskUid === undefined) {
+  const settingsRes = await meiliFetch(baseUrl, masterKey, `/indexes/${indexUid}/settings`, {
+    method: 'PATCH',
+    body: JSON.stringify(settings),
+  });
+  const settingsTask =
+    settingsRes.status === 202
+      ? parseMeiliPayload(meiliTaskResponseSchema, settingsRes.data, `settings ${indexUid}`)
+      : null;
+  if (!settingsTask || settingsTask.taskUid === undefined) {
     throw new Error(`Failed to update settings: ${JSON.stringify(settingsRes.data)}`);
   }
-  await waitForTask(baseUrl, masterKey, settingsRes.data.taskUid);
+  await waitForTask(baseUrl, masterKey, settingsTask.taskUid);
 
   // 3. Ensure least-privilege API keys (search-only for api, write-on-products for worker)
   const searchKey = await ensureScopedKey(baseUrl, masterKey, {
@@ -173,16 +192,21 @@ async function run(): Promise<void> {
     await mkdir(keysDir, { recursive: true });
     await writeFile(join(keysDir, 'search.key'), `${searchKey}\n`, { mode: 0o644 });
     await writeFile(join(keysDir, 'worker.key'), `${workerKey}\n`, { mode: 0o644 });
-    console.log(`[search:init] Scoped keys written to ${keysDir} (search.key, worker.key).`);
   }
 
   console.log(
-    `[search:init] Completed cleanly for index "${indexUid}" (embedder=${embedderDimensions ? `${embedderName}:${embedderDimensions}` : 'disabled'}).`,
+    JSON.stringify({
+      initialized: true,
+      host: baseUrl,
+      indexUid,
+      embedder: embedderDimensions ? { name: embedderName, dimensions: embedderDimensions } : null,
+      searchKeyPrefix: `${searchKey.slice(0, 8)}...`,
+      workerKeyPrefix: `${workerKey.slice(0, 8)}...`,
+    }),
   );
 }
 
 run().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`[search:init] Failed: ${message}`);
-  process.exit(1);
+  console.error('[search:init] Failed:', error);
+  process.exitCode = 1;
 });

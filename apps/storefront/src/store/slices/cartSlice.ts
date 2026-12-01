@@ -3,7 +3,7 @@ import type {
   ImageDTO,
   PricingQuoteResponseDTO,
   SupportedCurrency,
-} from '@minieshop/contracts';
+} from '@minieshop/contracts/catalog/client';
 import type {
   AddToCartPayload,
   AppliedCoupon,
@@ -104,7 +104,7 @@ export const initialCartState: CartState = {
  * Resolves valid upper stock bound, retaining fallback 99 when stock is
  * unknown/non-numeric and product is in stock. Zero or negative means unavailable.
  */
-export const resolveMaxStock = (stock: unknown, inStock: boolean = true): number => {
+export const resolveMaxStock = (stock: unknown, inStock = true): number => {
   if (!inStock) return 0;
   if (typeof stock === 'number' && Number.isFinite(stock)) {
     return Math.max(0, Math.floor(stock));
@@ -172,6 +172,7 @@ export const cartSlice = createSlice({
 
       if (existingIndex >= 0) {
         const existing = state.items[existingIndex];
+        if (!existing) return state;
         const maxStock =
           explicitStock !== undefined
             ? resolveMaxStock(explicitStock, product.inStock)
@@ -251,6 +252,7 @@ export const cartSlice = createSlice({
       if (targetIndex < 0) return state;
 
       const target = state.items[targetIndex];
+      if (!target) return state;
       const maxStock = Math.max(1, resolveMaxStock(target.stock, true));
       const clampedQty = Math.min(Math.max(parsedQty, 1), maxStock);
       const warningMsg =
@@ -494,10 +496,11 @@ export const cartSlice = createSlice({
             (opt, idx) => opt !== currentShipping.options[idx],
           ));
 
+      const firstShippingOption = nextShippingOptions[0];
       const nextShippingMethod =
-        hasRecognizedShippingOptions &&
+        firstShippingOption &&
         !nextShippingOptions.some((opt) => opt.id === state.shippingMethod)
-          ? nextShippingOptions[0].id
+          ? firstShippingOption.id
           : state.shippingMethod;
       const shippingMethodChanged = nextShippingMethod !== state.shippingMethod;
 

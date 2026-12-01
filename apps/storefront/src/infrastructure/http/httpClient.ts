@@ -1,10 +1,13 @@
 import { clientApiErrorResponseSchema } from '@minieshop/contracts/catalog/client';
-import { clientCsrfTokenResponseSchema } from '@minieshop/contracts/identity/client';
+import {
+  clientCsrfTokenResponseSchema,
+  type CsrfTokenResponseDTO,
+} from '@minieshop/contracts/identity/client';
+import { z } from 'zod';
 import { getStorefrontEnv } from '../../config/env';
 import { getDevChaosHeaders } from './chaos';
 import {
   ApiError,
-  type ContractIssue,
   ContractViolationError,
   NetworkError,
   isAbortError,
@@ -70,7 +73,7 @@ export interface SafeParseSchema<T> {
     data: unknown,
   ):
     | { success: true; data: T }
-    | { success: false; error: { issues: ContractIssue[] } };
+    | { success: false; error: z.core.$ZodError };
 }
 
 export interface HttpClientOptions {
@@ -139,7 +142,7 @@ export class HttpClient {
    */
   async fetchCsrfToken(): Promise<string | null> {
     if (!this.csrfFetchPromise) {
-      this.csrfFetchPromise = this.executeRequest<{ csrfToken: string }>(
+      this.csrfFetchPromise = this.executeRequest<CsrfTokenResponseDTO>(
         CSRF_ENDPOINT,
         {
           method: 'GET',
@@ -336,10 +339,16 @@ export class HttpClient {
 
       const parsed = options.schema.safeParse(jsonPayload);
       if (!parsed.success) {
-        console.error('[HttpClient] ContractViolationError', {
-          endpoint: path,
-          issues: parsed.error.issues,
-        });
+        if (import.meta.env.DEV) {
+          console.error(
+            `[HttpClient] ContractViolationError at ${path}:\n${z.prettifyError(parsed.error)}`,
+          );
+        } else {
+          console.error('[HttpClient] ContractViolationError', {
+            endpoint: path,
+            issueCount: parsed.error.issues.length,
+          });
+        }
         throw new ContractViolationError(path, parsed.error.issues);
       }
 

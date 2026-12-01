@@ -1,9 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import * as rootContracts from './index.js';
-import { clientProductCardDtoSchema } from './catalog/client.js';
-import { productCardDtoSchema } from './catalog/public.js';
-import { clientCsrfTokenResponseSchema, clientCustomerProfileDtoSchema } from './identity/client.js';
+import {
+  clientCategoryDtoSchema,
+  clientProductCardDtoSchema,
+  clientProductSortSchema,
+} from './catalog/client.js';
+import { productCardDtoSchema, productSortSchema } from './catalog/public.js';
+import { PRODUCT_SORTS } from './primitives.js';
+import {
+  clientCsrfTokenResponseSchema,
+  clientCustomerProfileDtoSchema,
+} from './identity/client.js';
 import { auditLogEntryDtoSchema } from './identity/admin.js';
 import { customerProfileDtoSchema } from './identity/public.js';
 import { clientSearchSuggestResponseSchema } from './search/client.js';
@@ -100,5 +108,39 @@ describe('@minieshop/contracts boundary and schema guarantees', () => {
     };
 
     assert.deepEqual(auditLogEntryDtoSchema.parse(entry), entry);
+  });
+
+  it('keeps clientProductSortSchema aligned with PRODUCT_SORTS and server productSortSchema', () => {
+    for (const sort of PRODUCT_SORTS) {
+      assert.equal(clientProductSortSchema.parse(sort), sort);
+      assert.equal(productSortSchema.parse(sort), sort);
+    }
+
+    assert.equal(clientProductSortSchema.safeParse('popular').success, false);
+  });
+
+  it('strips unknown additive fields across nested client schemas', () => {
+    const category = {
+      id: '66666666-6666-4666-8666-666666666666',
+      slug: 'audio',
+      name: 'Audio',
+      productCount: 4,
+      children: [
+        {
+          id: '77777777-7777-4777-8777-777777777777',
+          slug: 'fones',
+          name: 'Fones',
+          productCount: 2,
+          children: [],
+        },
+      ],
+    };
+
+    const strippedCategory = clientCategoryDtoSchema.parse({
+      ...category,
+      badge: 'new',
+      children: [{ ...category.children[0], iconUrl: 'https://example.com/icon.svg' }],
+    });
+    assert.deepEqual(strippedCategory, category);
   });
 });

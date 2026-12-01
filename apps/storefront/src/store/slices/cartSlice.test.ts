@@ -49,10 +49,10 @@ describe('cartSlice pure functional reducers & immutability', () => {
 
     expect(afterFirst).not.toBe(frozenInitial);
     expect(afterFirst.items).toHaveLength(1);
-    expect(afterFirst.items[0].id).toBe(productA.id);
-    expect(afterFirst.items[0].slug).toBe(productA.slug);
-    expect(afterFirst.items[0].price.amount).toBe(productA.price.amount);
-    expect(afterFirst.items[0].quantity).toBe(2);
+    expect(afterFirst.items[0]?.id).toBe(productA.id);
+    expect(afterFirst.items[0]?.slug).toBe(productA.slug);
+    expect(afterFirst.items[0]?.price.amount).toBe(productA.price.amount);
+    expect(afterFirst.items[0]?.quantity).toBe(2);
     expect(afterFirst.isOpen).toBe(true);
     expect(frozenInitial.items).toHaveLength(0);
 
@@ -61,8 +61,8 @@ describe('cartSlice pure functional reducers & immutability', () => {
 
     expect(afterSecond.items).toHaveLength(2);
     expect(afterSecond.items[0]).toBe(afterFirst.items[0]);
-    expect(afterSecond.items[1].id).toBe(productB.id);
-    expect(afterSecond.items[1].quantity).toBe(1);
+    expect(afterSecond.items[1]?.id).toBe(productB.id);
+    expect(afterSecond.items[1]?.quantity).toBe(1);
   });
 
   it('rejects out-of-stock products and sanitizes NaN/non-positive quantities', () => {
@@ -78,13 +78,13 @@ describe('cartSlice pure functional reducers & immutability', () => {
       initialCartState,
       addToCart({ product: productA, quantity: Number.NaN }),
     );
-    expect(afterNaNAdd.items[0].quantity).toBe(1);
+    expect(afterNaNAdd.items[0]?.quantity).toBe(1);
 
     const afterNegativeAdd = cartReducer(
       afterNaNAdd,
       addToCart({ product: productA, quantity: -5 }),
     );
-    expect(afterNegativeAdd.items[0].quantity).toBe(2);
+    expect(afterNegativeAdd.items[0]?.quantity).toBe(2);
 
     const afterNaNUpdate = cartReducer(
       afterNegativeAdd,
@@ -99,7 +99,7 @@ describe('cartSlice pure functional reducers & immutability', () => {
       addToCart({ product: productA, quantity: 10, stock: 5 }),
     );
 
-    expect(state1.items[0].quantity).toBe(5);
+    expect(state1.items[0]?.quantity).toBe(5);
     expect(state1.stockWarnings[productA.id]).toContain('5');
 
     deepFreeze(state1);
@@ -108,7 +108,7 @@ describe('cartSlice pure functional reducers & immutability', () => {
       addToCart({ product: productA, quantity: 1, stock: 5 }),
     );
     expect(state2.items).toBe(state1.items);
-    expect(state2.items[0].quantity).toBe(5);
+    expect(state2.items[0]?.quantity).toBe(5);
     expect(state2.stockWarnings[productA.id]).toContain('Max stock reached');
   });
 
@@ -142,7 +142,7 @@ describe('cartSlice pure functional reducers & immutability', () => {
     );
 
     expect(updated.items[0]).not.toBe(state.items[0]);
-    expect(updated.items[0].quantity).toBe(3);
+    expect(updated.items[0]?.quantity).toBe(3);
     expect(updated.items[1]).toBe(state.items[1]);
   });
 
@@ -163,7 +163,7 @@ describe('cartSlice pure functional reducers & immutability', () => {
       withItem,
       updateQuantity({ id: productA.id, quantity: 20 }),
     );
-    expect(clampedHigh.items[0].quantity).toBe(10);
+    expect(clampedHigh.items[0]?.quantity).toBe(10);
     expect(clampedHigh.stockWarnings[productA.id]).toContain(
       'Only 10 units in stock.',
     );
@@ -270,7 +270,7 @@ describe('cartSlice pure functional reducers & immutability', () => {
 
     let hydrated = hydrateCartState();
     expect(hydrated.items).toHaveLength(2);
-    expect(hydrated.items[0].quantity).toBe(3);
+    expect(hydrated.items[0]?.quantity).toBe(3);
     expect(hydrated.appliedCoupon?.code).toBe('MINIE20');
     expect(hydrated.shippingMethod).toBe('express');
     expect(hydrated.orderNote).toBe('Ring doorbell');
@@ -278,7 +278,7 @@ describe('cartSlice pure functional reducers & immutability', () => {
     store.dispatch(removeFromCart(productA.id));
     hydrated = hydrateCartState();
     expect(hydrated.items).toHaveLength(1);
-    expect(hydrated.items[0].id).toBe(productB.id);
+    expect(hydrated.items[0]?.id).toBe(productB.id);
 
     store.dispatch(clearCart());
     hydrated = hydrateCartState();
@@ -461,9 +461,9 @@ describe('cartSlice pure functional reducers & immutability', () => {
     );
 
     expect(usdState.items).toHaveLength(2);
-    expect(usdState.items[0].price).toEqual({ amount: 8_990, currency: 'USD' });
-    expect(usdState.items[1].price).toEqual({ amount: 7_490, currency: 'USD' });
-    expect(usdState.items[1].inStock).toBe(false);
+    expect(usdState.items[0]?.price).toEqual({ amount: 8_990, currency: 'USD' });
+    expect(usdState.items[1]?.price).toEqual({ amount: 7_490, currency: 'USD' });
+    expect(usdState.items[1]?.inStock).toBe(false);
     expect(usdState.stockWarnings[productB.id]).toMatch(/out of stock/i);
     expect(usdState.shippingPricing.currency).toBe('USD');
     expect(usdState.shippingPricing.freeShippingThresholdCents).toBe(10_000);
@@ -547,12 +547,12 @@ describe('cartSlice pure functional reducers & immutability', () => {
         updatedAt: 3_000,
       }),
     );
-    expect(omittedResult.items[0].price).toEqual({
+    expect(omittedResult.items[0]?.price).toEqual({
       amount: 5_998,
       currency: 'USD',
     });
-    expect(omittedResult.items[0].inStock).toBe(true);
-    expect(omittedResult.items[1].inStock).toBe(false);
+    expect(omittedResult.items[0]?.inStock).toBe(true);
+    expect(omittedResult.items[1]?.inStock).toBe(false);
     expect(omittedResult.stockWarnings[productB.id]).toBe(
       'This product is currently out of stock.',
     );

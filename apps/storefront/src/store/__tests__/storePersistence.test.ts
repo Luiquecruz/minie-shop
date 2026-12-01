@@ -62,8 +62,8 @@ describe('Pure currencySlice & Redux listener persistence', () => {
 
     const hydrated = hydrateCartState();
     expect(hydrated.items).toHaveLength(1);
-    expect(hydrated.items[0].price).toEqual({ amount: 4200, currency: 'USD' });
-    expect(hydrated.items[0].quantity).toBe(2);
+    expect(hydrated.items[0]?.price).toEqual({ amount: 4200, currency: 'USD' });
+    expect(hydrated.items[0]?.quantity).toBe(2);
   });
 
   it('serializes non-BRL currency in buildSearchQueryString and omits default BRL', () => {
