@@ -68,6 +68,38 @@ export const HorizontalTrack: Story = {
   },
 };
 
+function waitForScrollEnd(track: HTMLElement): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let rafId = 0;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      track.removeEventListener('scrollend', done);
+      cancelAnimationFrame(rafId);
+      resolve();
+    };
+    track.addEventListener('scrollend', done, { once: true });
+    let last = track.scrollLeft;
+    let stableFrames = 0;
+    const poll = () => {
+      if (settled) return;
+      if (track.scrollLeft === last) {
+        stableFrames += 1;
+        if (stableFrames >= 4) {
+          done();
+          return;
+        }
+      } else {
+        last = track.scrollLeft;
+        stableFrames = 0;
+      }
+      rafId = requestAnimationFrame(poll);
+    };
+    rafId = requestAnimationFrame(poll);
+  });
+}
+
 export const KeyboardAndBoundaryNavigation: Story = {
   render: () => (
     <div className="max-w-2xl">
@@ -113,6 +145,7 @@ export const KeyboardAndBoundaryNavigation: Story = {
       const before = track.scrollLeft;
       await userEvent.click(nextBtn);
       await waitFor(() => expect(track.scrollLeft).toBeGreaterThan(before));
+      await waitForScrollEnd(track);
     }
     await waitFor(() => expect(nextBtn).toBeDisabled());
     await waitFor(() => expect(prevBtn).toHaveFocus());
@@ -122,6 +155,7 @@ export const KeyboardAndBoundaryNavigation: Story = {
       const before = track.scrollLeft;
       await userEvent.click(prevBtn);
       await waitFor(() => expect(track.scrollLeft).toBeLessThan(before));
+      await waitForScrollEnd(track);
     }
     await waitFor(() => expect(prevBtn).toBeDisabled());
     await waitFor(() => expect(nextBtn).toHaveFocus());
@@ -130,6 +164,7 @@ export const KeyboardAndBoundaryNavigation: Story = {
     const lastSlideBtn = canvas.getByRole('button', { name: 'View USB-C Hub 100W' });
     lastSlideBtn.focus();
     await waitFor(() => expect(track.scrollLeft).toBeGreaterThan(0));
+    await waitForScrollEnd(track);
 
     // Focus an off-screen slide on the left to trigger handleTrackFocusCapture scroll-left
     const firstSlideBtn = canvas.getByRole('button', { name: 'View Mechanical Keyboard' });
