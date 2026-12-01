@@ -22,8 +22,9 @@ For the complete step-by-step startup guide and a detailed breakdown of every im
 | :--- | :--- | :--- |
 | `up` | `docker compose up -d --build` | Starts the standard stack (Postgres, SeaweedFS, Meilisearch, Mailpit, init jobs, API, Worker, Storefront). |
 | `up-ai` | `docker compose --profile ai up -d --build` | Starts the standard stack plus containerized Ollama (`embeddings` + `init-embeddings`). |
-| `watch` | `docker compose watch` | Starts the stack with live source sync for `apps/api/src` and `apps/storefront/src`. |
+| `watch` | `docker compose watch` | Starts the stack with live source sync for `apps/api/src` and `apps/storefront/src` (plus rebuilds on `packages/{contracts,ui}`). |
 | `seed` | `docker compose --profile seed run --rm --build seed` | Idempotently seeds categories, products, WebP images, pricing, recommendations, and dev admin user. |
+| `restart` / `restart-ai` | `down` → `up -d --build --force-recreate` | Rebuilds `api` and `storefront` images with current local code and recreates containers while preserving volumes. |
 | `ps` / `logs` / `down` | Standard Compose inspection / stop | Checks health, tails logs, or stops containers while keeping persistent volumes. |
 | `test` | `pnpm --filter @minieshop/api test && pnpm --filter @minieshop/api test:integration` | Runs API unit tests and Vitest Postgres + Meilisearch integration specs. |
 | `reset` | `down -v` → `up` → `seed` → `outbox:wait-drain` | Full clean rebuild of all volumes, migrations, seed data, search index, and rule recommendations. |

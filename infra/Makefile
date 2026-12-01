@@ -1,7 +1,7 @@
 ENV_FILE := $(if $(wildcard ../.env),../.env,$(if $(wildcard .env),.env,../.env.example))
 COMPOSE := docker compose -f compose.yaml --env-file $(ENV_FILE)
 
-.PHONY: up up-ai watch down logs ps seed test reset reset-ai
+.PHONY: up up-ai watch down restart restart-ai logs ps seed test reset reset-ai
 
 up:
 	$(COMPOSE) up -d --build
@@ -13,7 +13,15 @@ watch:
 	$(COMPOSE) watch
 
 down:
-	$(COMPOSE) down
+	$(COMPOSE) --profile ai down
+
+restart:
+	$(COMPOSE) --profile ai down --remove-orphans
+	$(COMPOSE) up -d --build --force-recreate
+
+restart-ai:
+	$(COMPOSE) --profile ai down --remove-orphans
+	$(COMPOSE) --profile ai up -d --build --force-recreate
 
 logs:
 	$(COMPOSE) logs -f

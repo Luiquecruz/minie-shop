@@ -47,6 +47,8 @@ Modern CSS and HTML platform primitives (`light-dark()`, `color-scheme`, `@layer
 ```bash
 pnpm dev:storefront                           # Start Vite storefront dev server on http://localhost:5199
 pnpm dev:api                                  # Start NestJS API dev server on http://localhost:3001
+pnpm docker:restart                           # Rebuild & recreate Docker stack (standard profile, preserves volumes)
+pnpm docker:restart:ai                        # Rebuild & recreate Docker stack with Ollama AI profile (preserves volumes)
 pnpm typecheck                                # Strict TypeScript checks across all workspace packages
 pnpm lint                                     # ESLint (api/contracts/email) + Oxlint (storefront)
 pnpm test                                     # Unit & Vitest + vitest-axe suites across all packages
