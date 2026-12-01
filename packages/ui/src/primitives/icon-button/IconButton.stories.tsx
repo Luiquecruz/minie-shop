@@ -56,3 +56,58 @@ export const VariantsAndSizes: Story = {
     await expect(args.onClick).toHaveBeenCalledTimes(1);
   },
 };
+
+export const PolymorphicLink: Story = {
+  render: (args) => (
+    <div className="flex flex-wrap items-center gap-3">
+      <IconButton
+        variant="secondary"
+        aria-label="View favorites"
+        className="shadow-sm"
+        onClick={args.onClick}
+        render={
+          <a
+            href="#favorites"
+            aria-label="View favorites"
+            className="ring-1 ring-border"
+            onClick={(event) => {
+              event.preventDefault();
+            }}
+          >
+            <HeartIcon />
+          </a>
+        }
+      >
+        <HeartIcon />
+      </IconButton>
+      <IconButton
+        variant="ghost"
+        disabled
+        aria-label="Disabled favorites link"
+        render={
+          <a href="#disabled-favorites" aria-label="Disabled favorites link">
+            <HeartIcon />
+          </a>
+        }
+      >
+        <HeartIcon />
+      </IconButton>
+    </div>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const link = canvas.getByRole('link', { name: 'View favorites' });
+    await expect(link).toHaveAttribute('href', '#favorites');
+    await expect(link.className).toContain('shadow-sm');
+    await expect(link.className).toContain('ring-1');
+    await userEvent.click(link);
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+
+    const disabledLink = canvas.getByRole('link', { name: 'Disabled favorites link' });
+    await expect(disabledLink).toHaveAttribute('aria-disabled', 'true');
+    await expect(disabledLink).toHaveAttribute('tabindex', '-1');
+    const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+    disabledLink.dispatchEvent(clickEvent);
+    await expect(clickEvent.defaultPrevented).toBe(true);
+  },
+};

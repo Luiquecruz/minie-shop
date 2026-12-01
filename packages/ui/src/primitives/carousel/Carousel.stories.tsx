@@ -57,13 +57,83 @@ export const HorizontalTrack: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const prevBtn = canvas.getByRole('button', { name: 'Previous items' });
-    const nextBtn = canvas.getByRole('button', { name: 'Next items' });
+    const prevBtn = canvas.getByRole<HTMLButtonElement>('button', { name: 'Previous items' });
+    const nextBtn = canvas.getByRole<HTMLButtonElement>('button', { name: 'Next items' });
 
     await expect(prevBtn).toBeDisabled();
     await expect(nextBtn).toBeEnabled();
 
     await userEvent.click(nextBtn);
     await waitFor(() => expect(prevBtn).toBeEnabled());
+  },
+};
+
+export const KeyboardAndBoundaryNavigation: Story = {
+  render: () => (
+    <div className="max-w-2xl">
+      <Carousel.Root>
+        <Carousel.Header>
+          <Carousel.Title>Keyboard and boundary navigation</Carousel.Title>
+          <Carousel.Controls alwaysShow />
+        </Carousel.Header>
+        <Carousel.Track>
+          {ITEMS.map((item, index) => (
+            <Carousel.Slide
+              key={item.id}
+              aria-label={`${index + 1} of ${ITEMS.length}`}
+              className="w-[240px]"
+            >
+              <Card.Root elevation="sm">
+                <Card.Body className="space-y-2">
+                  <p className="m-0 text-sm font-semibold text-fg-heading">{item.title}</p>
+                  <p className="m-0 text-xs font-medium text-fg-muted">{item.price}</p>
+                  <Button variant="secondary" size="sm" fullWidth>
+                    View {item.title}
+                  </Button>
+                </Card.Body>
+              </Card.Root>
+            </Carousel.Slide>
+          ))}
+        </Carousel.Track>
+      </Carousel.Root>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const prevBtn = canvas.getByRole<HTMLButtonElement>('button', { name: 'Previous items' });
+    const nextBtn = canvas.getByRole<HTMLButtonElement>('button', { name: 'Next items' });
+    const track = canvasElement.querySelector<HTMLElement>('[data-carousel-slide="true"]')
+      ?.parentElement as HTMLDivElement | null;
+    if (!track) {
+      throw new Error('Expected carousel track element');
+    }
+
+    // Advance to the end boundary so Next disables and redirects focus to Prev
+    for (let step = 0; step < 6 && !nextBtn.disabled; step += 1) {
+      const before = track.scrollLeft;
+      await userEvent.click(nextBtn);
+      await waitFor(() => expect(track.scrollLeft).toBeGreaterThan(before));
+    }
+    await waitFor(() => expect(nextBtn).toBeDisabled());
+    await waitFor(() => expect(prevBtn).toHaveFocus());
+
+    // Return to the start boundary so Prev disables and redirects focus to Next
+    for (let step = 0; step < 6 && !prevBtn.disabled; step += 1) {
+      const before = track.scrollLeft;
+      await userEvent.click(prevBtn);
+      await waitFor(() => expect(track.scrollLeft).toBeLessThan(before));
+    }
+    await waitFor(() => expect(prevBtn).toBeDisabled());
+    await waitFor(() => expect(nextBtn).toHaveFocus());
+
+    // Focus an off-screen slide on the right to trigger handleTrackFocusCapture scroll-right
+    const lastSlideBtn = canvas.getByRole('button', { name: 'View USB-C Hub 100W' });
+    lastSlideBtn.focus();
+    await waitFor(() => expect(track.scrollLeft).toBeGreaterThan(0));
+
+    // Focus an off-screen slide on the left to trigger handleTrackFocusCapture scroll-left
+    const firstSlideBtn = canvas.getByRole('button', { name: 'View Mechanical Keyboard' });
+    firstSlideBtn.focus();
+    await waitFor(() => expect(track.scrollLeft).toBe(0));
   },
 };

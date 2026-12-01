@@ -71,5 +71,37 @@ export const Interactive: Story = {
     await userEvent.keyboard('{Escape}');
     await expect(canvas.queryByRole('listbox')).toBeNull();
     await expect(trigger).toHaveFocus();
+
+    // Open with ArrowUp, test Home/End/ArrowUp/typeahead, then close with Tab
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() =>
+      expect(canvas.getByRole('listbox', { name: 'Sort catalog' })).toBeVisible(),
+    );
+    await userEvent.keyboard('{Home}');
+    await expect(canvas.getByRole('option', { name: 'Relevance' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect(canvas.getByRole('option', { name: 'Price: High to Low' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(canvas.getByRole('option', { name: 'Price: Low to High' })).toHaveFocus();
+    await userEvent.keyboard('n');
+    await expect(canvas.getByRole('option', { name: 'Newest Arrivals' })).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+
+    // Toggle open and close with consecutive trigger clicks
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(canvas.getByRole('listbox', { name: 'Sort catalog' })).toBeVisible(),
+    );
+    await userEvent.click(trigger);
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+
+    // Open and dismiss via outside pointer click
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(canvas.getByRole('listbox', { name: 'Sort catalog' })).toBeVisible(),
+    );
+    await userEvent.click(canvas.getByText('Selected: price_asc'));
+    await expect(canvas.queryByRole('listbox')).toBeNull();
   },
 };

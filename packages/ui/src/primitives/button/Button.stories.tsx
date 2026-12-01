@@ -72,3 +72,47 @@ export const SizesAndStates: Story = {
     await expect(link).toHaveAttribute('href', '#cart');
   },
 };
+
+export const PolymorphicLink: Story = {
+  render: (args) => (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        variant="secondary"
+        className="tracking-wide"
+        onClick={args.onClick}
+        render={
+          <a
+            href="#checkout"
+            className="underline"
+            onClick={(event) => {
+              event.preventDefault();
+            }}
+          >
+            Go to Checkout
+          </a>
+        }
+      />
+      <Button
+        variant="primary"
+        disabled
+        render={<a href="#disabled-checkout">Disabled Link</a>}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const link = canvas.getByRole('link', { name: 'Go to Checkout' });
+    await expect(link).toHaveAttribute('href', '#checkout');
+    await expect(link.className).toContain('underline');
+    await expect(link.className).toContain('tracking-wide');
+    await userEvent.click(link);
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+
+    const disabledLink = canvas.getByRole('link', { name: 'Disabled Link' });
+    await expect(disabledLink).toHaveAttribute('aria-disabled', 'true');
+    await expect(disabledLink).toHaveAttribute('tabindex', '-1');
+    const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+    disabledLink.dispatchEvent(clickEvent);
+    await expect(clickEvent.defaultPrevented).toBe(true);
+  },
+};

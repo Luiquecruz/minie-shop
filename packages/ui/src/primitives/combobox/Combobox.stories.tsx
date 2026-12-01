@@ -100,6 +100,51 @@ export const Autocomplete: Story = {
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await expect(canvas.getByText('Chosen: Keycap Set PBT')).toBeVisible();
     await expect(canvas.queryByRole('listbox')).toBeNull();
+
+    // Clear query to restore all 4 options, then test ArrowUp/Home/End/Escape
+    await userEvent.clear(input);
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+
+    // ArrowUp while closed opens at the last option
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() =>
+      expect(canvas.getByRole('listbox', { name: 'Product suggestions' })).toBeVisible(),
+    );
+    const options = canvas.getAllByRole('option');
+    await expect(options[3]).toHaveAttribute('aria-selected', 'true');
+
+    // ArrowUp moves to previous option; Home jumps to first; End jumps to last
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(options[2]).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Home}');
+    await expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{End}');
+    await expect(options[3]).toHaveAttribute('aria-selected', 'true');
+
+    // Escape closes the listbox
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+
+    // ArrowDown while closed opens at the first option, then hover + click selects an option
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(canvas.getByRole('listbox', { name: 'Product suggestions' })).toBeVisible(),
+    );
+    const audioOption = canvas.getByRole('option', { name: /Wireless Studio Headphones/ });
+    await userEvent.hover(audioOption);
+    await expect(audioOption).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(audioOption);
+    await expect(canvas.getByText('Chosen: Wireless Studio Headphones')).toBeVisible();
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+
+    // Re-open and dismiss via outside pointer click
+    await userEvent.clear(input);
+    await waitFor(() =>
+      expect(canvas.getByRole('listbox', { name: 'Product suggestions' })).toBeVisible(),
+    );
+    await userEvent.click(canvas.getByText('Chosen: Wireless Studio Headphones'));
+    await expect(canvas.queryByRole('listbox')).toBeNull();
   },
 };
 
