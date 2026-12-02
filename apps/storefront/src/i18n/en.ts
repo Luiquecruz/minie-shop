@@ -202,7 +202,7 @@ export const enMessages = {
   'cart.emptySectionAria': 'Empty shopping cart',
   'cart.emptyTitle': 'Your shopping cart is empty',
   'cart.emptyDesc':
-    'Add products from the catalog to test quantity guardrails, promo codes, shipping rates, and Redux selector memoization.',
+    'Explore the catalog to add products, apply promo codes, and choose your preferred shipping method.',
   'cart.exploreCatalog': 'Explore Catalog',
   'cart.itemsSectionAria': 'Cart items',
   'cart.viewItemAria': 'View {name}',
@@ -277,7 +277,7 @@ export const enMessages = {
   'cart.updatingShipping': 'Updating shipping',
   'cart.updatingEstimatedTotal': 'Updating estimated total',
   'cart.checkoutNotice':
-    'Checkout flow will be added in the next Phase 6 increment.',
+    'Checkout flow will be available in the next release.',
   'cart.proceedToCheckout': 'Proceed to Checkout',
   'cart.continueShopping': 'Continue Shopping',
 

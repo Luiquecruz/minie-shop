@@ -8,20 +8,21 @@ Tracks all implemented user-facing features, their entry points, dependencies, a
 
 | ID | Feature | Phase | Primary Files | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `F-01` | Product Catalog, Disjunctive Facets & Cursor Pagination (PLP) | Phases 3, 6 & Pre-DS | `ProductListingPage.tsx`, `CatalogFilters.tsx`, `ProductCard.tsx`, `Dropdown.tsx`, `catalogUrlParams.ts` | Implemented |
+| `F-01` | Product Catalog, Disjunctive Facets & Cursor Pagination (PLP) | Phases 3, 6 & Phase 8 | `ProductListingPage.tsx`, `CatalogFilters.tsx`, `ProductCard.tsx`, `@luiquecruz/ui/dropdown`, `catalogUrlParams.ts` | Implemented |
 | `F-02` | Server-Authoritative Pricing & Discount Presentation | Phases 3 & 6 | `PriceBox.tsx`, `utils/money.ts`, `apps/api` `CatalogService` | Implemented |
 | `F-03` | Server-Side Multi-Currency Engine & Persistence | Phase 6.1 & Pre-DS | `pricing.service.ts`, `search.service.ts`, `currencySlice.ts`, `currencyStorage.ts`, `useCurrency.ts`, `useCartQuoteSync.ts`, `Navbar.tsx` | Implemented |
-| `F-04` | Canonical Product Detail Page (PDP), APG Tabs & SEO | Phases 4, 6 & Pre-DS | `ProductDetailPage.tsx`, `useProducts.ts`, `legacyProductRedirects.ts`, `App.tsx` | Implemented |
-| `F-05` | Header APG Autocomplete Combobox (`GET /search/suggest`) | Phase 7 (`S08.2`) & Pre-DS | `SearchBar.tsx`, `useCombobox.ts`, `useDebounce.ts`, `useSearch.ts` | Implemented |
-| `F-06` | Native `<dialog>` Mini-Cart & Stock Guardrails | Phases 5, 6 & Pre-DS | `MiniCart.tsx`, `cartSlice.ts`, `useCart.ts`, `useProducts.ts` | Implemented |
-| `F-07` | Stack-Pinned Strict TypeScript & Shared Contracts | Pre-Phase 6 & Pre-DS | `packages/config/*`, `packages/contracts/*`, `apps/*/tsconfig.json` | Implemented |
+| `F-04` | Canonical Product Detail Page (PDP), APG Tabs & SEO | Phases 4, 6 & Phase 8 | `ProductDetailPage.tsx`, `@luiquecruz/ui/tabs`, `useProducts.ts`, `legacyProductRedirects.ts`, `App.tsx` | Implemented |
+| `F-05` | Header APG Autocomplete Combobox (`GET /search/suggest`) | Phase 7 (`S08.2`) & Phase 8 | `SearchBar.tsx`, `@luiquecruz/ui/combobox`, `useDebounce.ts`, `useSearch.ts` | Implemented |
+| `F-06` | Native `<dialog>` Mini-Cart & Stock Guardrails | Phases 5, 6 & Phase 8 | `MiniCart.tsx`, `@luiquecruz/ui/drawer`, `cartSlice.ts`, `useCart.ts`, `useProducts.ts` | Implemented |
+| `F-07` | Stack-Pinned Strict TypeScript & Shared Contracts | Pre-Phase 6 & Post-Phase 8 | `packages/config/*`, `packages/contracts/*`, `apps/*/tsconfig.json` | Implemented |
 | `F-08` | TanStack Query Caching, Optimistic Favorites & DEV Chaos Controls | Phase 6 & Pre-DS | `src/query/*`, `useProducts.ts`, `useFavorites.ts`, `useDevChaos.ts`, `ApiDebugFab.tsx` | Implemented |
-| `F-09` | Dedicated Cart Page (Pure Redux + Memoized Selectors) | Phase 6 (Inc. 2) & Pre-DS | `CartPage.tsx`, `cartSlice.ts`, `cartSelectors.ts`, `cartStorage.ts`, `useCart.ts` | Implemented |
+| `F-09` | Dedicated Cart Page (Pure Redux + Memoized Selectors) | Phase 6 (Inc. 2) & Phase 8 | `CartPage.tsx`, `cartSlice.ts`, `cartSelectors.ts`, `cartStorage.ts`, `useCart.ts` | Implemented |
 | `F-10` | Checkout Flow & Order Confirmation | Post-Phase 8 | — | Planned |
 | `F-11` | Storefront Internationalization (`en` + `pt-BR`) | Phase 6.1 | `src/i18n/*`, `Navbar.tsx`, `useCurrency.ts`, all storefront pages/components | Implemented |
-| `F-12` | Lazy Search Results Route (`/search`) via React InstantSearch | Phase 7 (`S08.3`) & Pre-DS | `SearchResultsPage.tsx`, `instantSearchAdapter.ts`, `searchUrlParams.ts`, `ErrorBoundary.tsx` | Implemented |
-| `F-13` | Lazy PDP Recommendations & Inline Cart Cross-Sell Carousels | Phase 7 (`R05`) & Pre-DS | `RecommendationCarousel.tsx`, `PdpRecommendationsSection.tsx`, `CartCrossSellSection.tsx`, `useRecommendations.ts`, `useInView.ts` | Implemented |
-| `F-14` | Tailwind CSS v4, Semantic `light-dark()` Tokens & Theme Toggle | Pre-DS (`ADR-0024`) | `src/index.css`, `index.html`, `useTheme.ts`, `utils/cn.ts`, `Navbar.tsx` | Implemented |
+| `F-12` | Lazy Search Results Route (`/search`) via React InstantSearch | Phase 7 (`S08.3`) & Phase 8 | `SearchResultsPage.tsx`, `instantSearchAdapter.ts`, `searchUrlParams.ts`, `ErrorBoundary.tsx` | Implemented |
+| `F-13` | Lazy PDP Recommendations & Inline Cart Cross-Sell Carousels | Phase 7 (`R05`) & Phase 8 | `RecommendationCarousel.tsx`, `@luiquecruz/ui/carousel`, `PdpRecommendationsSection.tsx`, `CartCrossSellSection.tsx`, `useRecommendations.ts`, `useInView.ts` | Implemented |
+| `F-14` | Tailwind CSS v4, Semantic `light-dark()` Tokens & Theme Toggle | Pre-DS (`ADR-0024`) & Phase 8 (`ADR-0025`) | `src/index.css`, `@luiquecruz/ui/styles.css`, `@luiquecruz/ui/tokens`, `index.html`, `useTheme.ts`, `Navbar.tsx` | Implemented |
+| `F-15` | Standalone RSC-Ready Design System (`@luiquecruz/ui`) & Storefront Adoption | Phase 8 (`SDD-0006`) | `packages/ui/*`, `apps/storefront/src/{components,layouts,pages}/**` | Implemented |
 
 ---
 
@@ -52,7 +53,7 @@ Tracks all implemented user-facing features, their entry points, dependencies, a
 ### F-05 & F-12: Header APG Autocomplete & Lazy Search Route (`/search`)
 - **Locations:** Persistent `Navbar` (`SearchBar`) and lazy-loaded `/search` (`SearchResultsPage` wrapped in `<ErrorBoundary>` + `<Suspense>`).
 - **Capabilities:**
-  - `SearchBar` implements headless WAI-ARIA APG `useCombobox` backed by 200ms debounced `GET /search/suggest` (>= 2 trimmed chars, max 8 suggestions, `AbortSignal`), navigating directly via server-supplied `suggestion.categorySlug` to `/:category/:slug` or to `/search?q=`.
+  - `SearchBar` consumes headless WAI-ARIA APG `useCombobox` from `@luiquecruz/ui/combobox` backed by 200ms debounced `GET /search/suggest` (>= 2 trimmed chars, max 8 suggestions, `AbortSignal`), navigating directly via server-supplied `suggestion.categorySlug` to `/:category/:slug` or to `/search?q=`.
   - `/search` loads `react-instantsearch@7.55.1` in an isolated lazy chunk via `useStorefrontSearchClient()` (`hitsPerPage = 24`, `offset <= 200` cutoff notice, `?currency=` propagation, DEV-only mode/latency badge across `hybrid`, `keyword`, and `postgres` modes).
 
 ### F-06 & F-09: Native `<dialog>` Mini-Cart & Dedicated Cart Page (`/cart`)
@@ -78,8 +79,14 @@ Tracks all implemented user-facing features, their entry points, dependencies, a
   - PDP loads `related` and `upsell` in one call once `IntersectionObserver` triggers (`rootMargin: '200px 0px'`, `CLS = 0`).
   - Cart fetches cross-sell for up to 20 recent distinct product IDs (`selectRecentCartProductIds`) and adds inline (`addToCart` + `closeCart`) without opening `MiniCart`.
 
-### F-14: Tailwind CSS v4, Semantic `light-dark()` Tokens & Theme Toggle (`ADR-0024`)
+### F-14: Tailwind CSS v4, Semantic `light-dark()` Tokens & Theme Toggle (`ADR-0024`, `ADR-0025`)
 - **Capabilities:**
-  - Single CSS entrypoint (`apps/storefront/src/index.css`) with two-tier CSS-first tokens (`light-dark()` + `color-scheme: light dark`, exposed via `@theme inline`) and zero legacy component `.css` files (`-48%` raw production CSS).
+  - Single CSS entrypoint (`apps/storefront/src/index.css`) importing `@luiquecruz/ui/styles.css` (two-tier CSS-first `light-dark()` tokens + `@theme inline` + `@source "../"`) with zero legacy component `.css` files (`-48%` raw production CSS).
   - Synchronous inline anti-FOUC script in `apps/storefront/index.html` sets `html[data-theme="light" | "dark"]` before first paint.
   - `useTheme()` (`system | light | dark`, `localStorage['minieshop_theme']`, live `prefers-color-scheme` listener) paired with an accessible 3-way inline-SVG segmented toggle in `Navbar`.
+
+### F-15: Standalone RSC-Ready Design System (`@luiquecruz/ui`) & Storefront Adoption (`SDD-0006`)
+- **Locations:** `packages/ui/*` (`@luiquecruz/ui`, originally drafted as `@minieshop/ui` in `SDD-0006` and resolved to `@luiquecruz/ui` for GitHub Packages in Slice 6 / PR #19) and adopted across `apps/storefront/src/{components,layouts,pages}/**`.
+- **Capabilities:**
+  - Unbundled ESM `tsc` (`7.0.2`) package exporting React-free `@luiquecruz/ui/tokens` (`cn()` and token constants), `@luiquecruz/ui/tokens.css`, `@luiquecruz/ui/styles.css`, 11 Server-safe core primitives, and 6 interactive `"use client"` WAI-ARIA APG primitives (`Dialog`, `Drawer`, `Tabs`, `Dropdown`, `Combobox`, `Carousel`).
+  - Backed by Storybook 10 + `@storybook/addon-mcp`, dual-theme Light/Dark Playwright Chromium `addon-a11y`, pinned Linux Docker visual snapshots, cross-TypeScript (`5.9.3` / `7.0.2`) consumer `.d.ts` checks, `publint --strict`, and Changesets GitHub Packages release automation.

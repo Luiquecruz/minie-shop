@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Alert } from '@luiquecruz/ui/alert';
@@ -52,6 +52,7 @@ export function ProductDetailPage() {
     tab: DetailTab;
   }>({ productSlug: slug, tab: 'description' });
   const [addedNotice, setAddedNotice] = useState<string>('');
+  const noticeTimerRef = useRef<number | null>(null);
 
   const activeTab: DetailTab =
     tabSelection.productSlug === slug ? tabSelection.tab : 'description';
@@ -62,6 +63,14 @@ export function ProductDetailPage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [slug]);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!favoriteError) return;
@@ -179,16 +188,25 @@ export function ProductDetailPage() {
   const favorited = isFavorite(id);
   const primaryImage = images[0] ?? null;
 
+  const showAddedNotice = (message: string): void => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    setAddedNotice(message);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setAddedNotice('');
+      noticeTimerRef.current = null;
+    }, 3000);
+  };
+
   const handleAddToCart = (): void => {
     addToCart(product);
-    setAddedNotice(t('pdp.addedToCart', { name }));
-    setTimeout(() => setAddedNotice(''), 3000);
+    showAddedNotice(t('pdp.addedToCart', { name }));
   };
 
   const handleBuyNow = (): void => {
     addToCart(product);
-    setAddedNotice(t('pdp.proceedingToCheckout', { name }));
-    setTimeout(() => setAddedNotice(''), 3000);
+    showAddedNotice(t('pdp.proceedingToCheckout', { name }));
   };
 
   return (

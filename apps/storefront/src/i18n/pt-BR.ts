@@ -185,7 +185,7 @@ export const ptBRMessages: Record<MessageKey, string> = {
   'miniCart.proceedToCheckout': 'Finalizar compra',
   'miniCart.viewFullCart': 'Ver carrinho completo',
   'miniCart.checkoutNotice':
-    'O fluxo de checkout estará disponível na próxima etapa.',
+    'O fluxo de checkout estará disponível na próxima versão.',
   'miniCart.updatingItemPrice': 'Atualizando preço do item',
   'miniCart.updatingSubtotal': 'Atualizando subtotal',
   'miniCart.updatingTotal': 'Atualizando total',
@@ -206,7 +206,7 @@ export const ptBRMessages: Record<MessageKey, string> = {
   'cart.emptySectionAria': 'Carrinho de compras vazio',
   'cart.emptyTitle': 'Seu carrinho de compras está vazio',
   'cart.emptyDesc':
-    'Adicione produtos do catálogo para testar validações de quantidade, cupons, opções de frete e memoização de seletores Redux.',
+    'Explore o catálogo para adicionar produtos, aplicar cupons promocionais e escolher o método de envio.',
   'cart.exploreCatalog': 'Explorar catálogo',
   'cart.itemsSectionAria': 'Itens do carrinho',
   'cart.viewItemAria': 'Ver {name}',
@@ -283,7 +283,7 @@ export const ptBRMessages: Record<MessageKey, string> = {
   'cart.updatingShipping': 'Atualizando frete',
   'cart.updatingEstimatedTotal': 'Atualizando total estimado',
   'cart.checkoutNotice':
-    'O fluxo de checkout será adicionado no próximo incremento da Fase 6.',
+    'O fluxo de checkout estará disponível na próxima versão.',
   'cart.proceedToCheckout': 'Finalizar compra',
   'cart.continueShopping': 'Continuar comprando',
 
