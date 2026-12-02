@@ -86,7 +86,7 @@ Tracks all implemented user-facing features, their entry points, dependencies, a
   - `useTheme()` (`system | light | dark`, `localStorage['minieshop_theme']`, live `prefers-color-scheme` listener) paired with an accessible 3-way inline-SVG segmented toggle in `Navbar`.
 
 ### F-15: Standalone RSC-Ready Design System (`@luiquecruz/ui`) & Storefront Adoption (`SDD-0006`)
-- **Locations:** `packages/ui/*` (`@luiquecruz/ui`) and adopted across `apps/storefront/src/{components,layouts,pages}/**`.
+- **Locations:** `packages/ui/*` (`@luiquecruz/ui`, originally drafted as `@minieshop/ui` in `SDD-0006` and resolved to `@luiquecruz/ui` for GitHub Packages in Slice 6 / PR #19) and adopted across `apps/storefront/src/{components,layouts,pages}/**`.
 - **Capabilities:**
-  - Unbundled ESM `tsc` (`7.0.2`) package exporting React-free `@luiquecruz/ui/tokens` (`cn()`), `@luiquecruz/ui/styles.css`, 11 Server-safe core primitives, and 6 interactive `"use client"` WAI-ARIA APG primitives (`Dialog`, `Drawer`, `Tabs`, `Dropdown`, `Combobox`, `Carousel`).
+  - Unbundled ESM `tsc` (`7.0.2`) package exporting React-free `@luiquecruz/ui/tokens` (`cn()` and token constants), `@luiquecruz/ui/tokens.css`, `@luiquecruz/ui/styles.css`, 11 Server-safe core primitives, and 6 interactive `"use client"` WAI-ARIA APG primitives (`Dialog`, `Drawer`, `Tabs`, `Dropdown`, `Combobox`, `Carousel`).
   - Backed by Storybook 10 + `@storybook/addon-mcp`, dual-theme Light/Dark Playwright Chromium `addon-a11y`, pinned Linux Docker visual snapshots, cross-TypeScript (`5.9.3` / `7.0.2`) consumer `.d.ts` checks, `publint --strict`, and Changesets GitHub Packages release automation.

@@ -1,6 +1,7 @@
 # SDD-0006: Phase 8 — Design System (`@minieshop/ui`, Storybook 10 + MCP, Testing Pyramid & Publishing)
 
 - **Status:** Implemented (Slices 1–6 Complete)
+- **Published Package Scope:** `@luiquecruz/ui` *(resolved from the draft `@minieshop/ui` scope in Slice 6 / PR #19 for GitHub Packages publishing: `@minieshop/ui` -> `@luiquecruz/ui`, `@minieshop/ui/tokens` -> `@luiquecruz/ui/tokens`, `@minieshop/ui/tokens.css` -> `@luiquecruz/ui/tokens.css`, `@minieshop/ui/styles.css` -> `@luiquecruz/ui/styles.css`, and `@minieshop/ui/*` -> `@luiquecruz/ui/*`; historical spec body below retains the original draft scope name)*
 - **Phase:** Phase 8 — Design System (Protagonist Milestone)
 - **Author:** Architecture & Engineering
 - **Date:** 2026-11-28
