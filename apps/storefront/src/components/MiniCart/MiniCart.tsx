@@ -309,6 +309,7 @@ export function MiniCart() {
   const navigate = useNavigate();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [feedbackNotice, setFeedbackNotice] = useState('');
+  const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -316,9 +317,23 @@ export function MiniCart() {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCheckout = (): void => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
     setFeedbackNotice(t('miniCart.checkoutNotice'));
-    setTimeout(() => setFeedbackNotice(''), 3500);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setFeedbackNotice('');
+      noticeTimerRef.current = null;
+    }, 3500);
   };
 
   const handleViewCart = (): void => {

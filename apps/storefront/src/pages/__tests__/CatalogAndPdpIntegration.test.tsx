@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -146,5 +146,76 @@ describe('Catalog, PDP, Cache staleTime, Redirects, 404, Retry & Optimistic Favo
       /Favorite chaos failure/i,
     );
     expect(favButton).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('when PDP Add to Cart and Buy Now are clicked rapidly or PDP unmounts, resets and clears the toast timer without leaking', async () => {
+    const repository = new MockProductRepository();
+    const firstProduct = FIXTURE_PRODUCTS_DETAIL[0];
+
+    const { unmount } = renderApp(repository, [
+      `/${firstProduct.category.slug}/${firstProduct.slug}`,
+    ]);
+
+    expect(
+      await screen.findByRole('heading', { name: firstProduct.name }),
+    ).toBeInTheDocument();
+
+    const addToCartBtn = screen.getByRole('button', { name: /^Add to Cart$/i });
+    const buyNowBtn = screen.getByRole('button', { name: /^Buy Now$/i });
+
+    vi.useFakeTimers();
+    const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
+    const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+    try {
+      fireEvent.click(addToCartBtn);
+      expect(
+        screen.getByText(`"${firstProduct.name}" added to cart!`),
+      ).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(2_000);
+      });
+      fireEvent.click(buyNowBtn);
+      expect(
+        screen.getByText(`Proceeding to checkout with "${firstProduct.name}"!`),
+      ).toBeInTheDocument();
+
+      // 3,500ms after first click (only 1,500ms after Buy Now): toast must stay visible
+      act(() => {
+        vi.advanceTimersByTime(1_500);
+      });
+      expect(
+        screen.getByText(`Proceeding to checkout with "${firstProduct.name}"!`),
+      ).toBeInTheDocument();
+
+      // 3,000ms after Buy Now: toast dismisses cleanly
+      act(() => {
+        vi.advanceTimersByTime(1_500);
+      });
+      expect(
+        screen.queryByText(`Proceeding to checkout with "${firstProduct.name}"!`),
+      ).not.toBeInTheDocument();
+
+      // Trigger toast again and unmount while active -> pending 3,000ms timer is cleared
+      setTimeoutSpy.mockClear();
+      clearTimeoutSpy.mockClear();
+      fireEvent.click(addToCartBtn);
+      expect(
+        screen.getByText(`"${firstProduct.name}" added to cart!`),
+      ).toBeInTheDocument();
+
+      const toastTimerIndex = setTimeoutSpy.mock.calls.findLastIndex(
+        ([, delay]) => delay === 3_000,
+      );
+      expect(toastTimerIndex).toBeGreaterThanOrEqual(0);
+      const toastTimerId = setTimeoutSpy.mock.results[toastTimerIndex]?.value;
+
+      unmount();
+      expect(clearTimeoutSpy).toHaveBeenCalledWith(toastTimerId);
+    } finally {
+      setTimeoutSpy.mockRestore();
+      clearTimeoutSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

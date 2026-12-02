@@ -13,15 +13,15 @@ description: "Code style, formatting/spacing, TypeScript/TSX conventions, Tailwi
 - **English Only:** All identifiers, TypeScript interfaces/types, JSDoc blocks, inline comments, and default UI copy must be written in English (Portuguese user-facing copy lives strictly inside `apps/storefront/src/i18n/pt-BR.ts`).
 
 ## 2. React & Component Structure
-- Place each storefront component or page in its own `PascalCase/` folder (`ComponentName/ComponentName.tsx`) without colocated `.css` files (styled with Tailwind CSS v4 utilities + `cn()`).
+- Place each storefront component or page in its own `PascalCase/` folder (`ComponentName/ComponentName.tsx`) without colocated `.css` files (styled with Tailwind CSS v4 utilities + `cn()` from `@luiquecruz/ui/tokens`).
 - Co-locate exported prop interfaces (e.g., `PriceBoxProps`, `DropdownProps<T>`) inside the component's `.tsx` file; keep shared API DTOs in `@minieshop/contracts` and storefront-specific domain types under `apps/storefront/src/types/`.
 - Export components with both named and default exports (`export function ComponentName(...)` and `export default ComponentName;`) where appropriate to satisfy `react/only-export-components`.
 - Follow React Rules of Hooks strictly (`react/rules-of-hooks: "error"`).
 - Add concise JSDoc comments on exported hooks, utilities, repository methods, and reusable components. Explain the *why* in inline comments, not the obvious *what*.
 
-## 3. Tailwind CSS v4, Semantic Tokens & Dark Mode (`ADR-0024`)
-- Style storefront UI exclusively using Tailwind CSS v4 utilities composed with `cn()` (`apps/storefront/src/utils/cn.ts`) and semantic color/elevation/typography tokens exposed via `@theme inline` in `apps/storefront/src/index.css` (`bg-surface`, `bg-surface-subtle`, `bg-bg`, `text-fg`, `text-fg-heading`, `text-fg-muted`, `border-border`, `bg-brand`, `text-success`, `text-warning`, `text-danger`, `shadow-card-sm`, etc.).
-- Never hardcode raw hex/rgb surface or text colors in components; define or extend semantic `light-dark()` tokens in `apps/storefront/src/index.css`.
+## 3. Tailwind CSS v4, Semantic Tokens & Dark Mode (`ADR-0024`, `ADR-0025`)
+- Style storefront UI exclusively using Tailwind CSS v4 utilities composed with `cn()` (`@luiquecruz/ui/tokens`) and semantic color/elevation/typography tokens sourced from `@luiquecruz/ui/tokens` / `@luiquecruz/ui/styles.css` (imported via `apps/storefront/src/index.css`, which exposes `@theme inline` tokens such as `bg-surface`, `bg-surface-subtle`, `bg-bg`, `text-fg`, `text-fg-heading`, `text-fg-muted`, `border-border`, `bg-brand`, `text-success`, `text-warning`, `text-danger`, `shadow-card-sm`, etc.).
+- Never hardcode raw hex/rgb surface or text colors in components; define or extend semantic `light-dark()` tokens in `@luiquecruz/ui/tokens` (or app-local overrides in `apps/storefront/src/index.css` when storefront-specific).
 - Use Tailwind's built-in `sr-only` for screen-reader-only content (do not create custom `visually-hidden` classes).
 - Verify Light Mode, Dark Mode, and System preference (`html[data-theme="light" | "dark"]`) plus responsive desktop (`1440px`), tablet (`768px`), and mobile (`390px`) layouts with zero horizontal overflow.
 

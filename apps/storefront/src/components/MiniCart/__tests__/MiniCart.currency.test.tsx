@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -489,5 +489,86 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     checkoutButtons.forEach((btn) => {
       expect(btn).toBeDisabled();
     });
+  });
+
+  it('when Proceed to Checkout is clicked rapidly or MiniCart unmounts, resets and clears the checkout notice timer without leaking', async () => {
+    const product = FIXTURE_PRODUCTS_DETAIL[0];
+    const repository = new MockProductRepository();
+    const store = createAppStore();
+    store.dispatch(addToCart({ product, quantity: 1 }));
+    store.dispatch(openCart());
+
+    const queryClient = createTestQueryClient();
+
+    const { unmount } = render(
+      <Provider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <ProductRepositoryProvider repository={repository}>
+            <MemoryRouter>
+              <MiniCart />
+            </MemoryRouter>
+          </ProductRepositoryProvider>
+        </QueryClientProvider>
+      </Provider>,
+    );
+
+    const checkoutButton = screen.getByRole('button', {
+      name: /Proceed to Checkout/i,
+    });
+    await waitFor(() => {
+      expect(checkoutButton).toBeEnabled();
+    });
+
+    vi.useFakeTimers();
+    const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
+    const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+    try {
+      fireEvent.click(checkoutButton);
+      expect(
+        screen.getByText('Checkout flow will be available in the next release.'),
+      ).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(2_000);
+      });
+      fireEvent.click(checkoutButton);
+
+      // 4,000ms after first click (only 2,000ms after second click): notice must stay visible
+      act(() => {
+        vi.advanceTimersByTime(2_000);
+      });
+      expect(
+        screen.getByText('Checkout flow will be available in the next release.'),
+      ).toBeInTheDocument();
+
+      // 3,500ms after second click: notice dismisses cleanly
+      act(() => {
+        vi.advanceTimersByTime(1_500);
+      });
+      expect(
+        screen.queryByText('Checkout flow will be available in the next release.'),
+      ).not.toBeInTheDocument();
+
+      // Re-trigger notice and unmount while active -> pending 3,500ms timer is cleared
+      setTimeoutSpy.mockClear();
+      clearTimeoutSpy.mockClear();
+      fireEvent.click(checkoutButton);
+      expect(
+        screen.getByText('Checkout flow will be available in the next release.'),
+      ).toBeInTheDocument();
+
+      const noticeTimerIndex = setTimeoutSpy.mock.calls.findLastIndex(
+        ([, delay]) => delay === 3_500,
+      );
+      expect(noticeTimerIndex).toBeGreaterThanOrEqual(0);
+      const noticeTimerId = setTimeoutSpy.mock.results[noticeTimerIndex]?.value;
+
+      unmount();
+      expect(clearTimeoutSpy).toHaveBeenCalledWith(noticeTimerId);
+    } finally {
+      setTimeoutSpy.mockRestore();
+      clearTimeoutSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

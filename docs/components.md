@@ -71,13 +71,13 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 
 ### `ProductListingPage` (`apps/storefront/src/pages/ProductListingPage/ProductListingPage.tsx`)
 - **Route:** `/`
-- **Dependencies:** `useSearchParams`, `Helmet`, `useCartActions`, `useFavoritesQuery`, `useCategoriesQuery`, `useFacetsQuery`, `useProductsQuery`, `CatalogFilters`, `ProductCard`, `Dropdown<ProductSort>`, `catalogUrlParams`.
+- **Dependencies:** `useSearchParams`, `Helmet`, `useCartActions`, `useFavoritesQuery`, `useCategoriesQuery`, `useFacetsQuery`, `useProductsQuery`, `CatalogFilters`, `ProductCard`, `@luiquecruz/ui/dropdown` (`Dropdown<ProductSort>`), `catalogUrlParams`.
 - **Behavior:** Syncs catalog filters and sort in URL params via Zod; runs cursor pagination (`useInfiniteQuery`, `PAGE_SIZE = 12`) with `keepPreviousData`; announces updates via `sr-only` `role="status"` live region; displays retryable error state, skeleton cards, empty filter reset, and dismissible favorite error toast.
 
 ### `ProductDetailPage` (`apps/storefront/src/pages/ProductDetailPage/ProductDetailPage.tsx`)
 - **Route:** `/:category/:slug` (canonicalizes mismatched `:category` segments via `<Navigate replace />`)
 - **Dependencies:** `useParams`, `Link`, `Navigate`, `useNavigate`, `Helmet`, `isNotFoundError`, `useCartActions`, `useFavorites`, `useProductQuery`, `AttributeIcon`, `PriceBox`, `ProductImage`, `NotFoundPage`, `PdpRecommendationsSection`.
-- **Behavior:** Smooth-scrolls to top on `:slug` change; renders breadcrumbs, gallery, optimistic `Save`/`Saved` toggle, `PriceBox`, assurance badges, WAI-ARIA APG keyboard-accessible `Description` and `Technical Specs` tabs (`ArrowLeft`/`ArrowRight`/`Home`/`End`), full-width `<PdpRecommendationsSection key={product.slug} />` cleanly below the 2-column desktop grid, and a sticky bottom floating action bar.
+- **Behavior:** Smooth-scrolls to top on `:slug` change; renders breadcrumbs, gallery, optimistic `Save`/`Saved` toggle, `PriceBox`, assurance badges, WAI-ARIA APG keyboard-accessible `Description` and `Technical Specs` tabs (`@luiquecruz/ui/tabs`, `ArrowLeft`/`ArrowRight`/`Home`/`End`), full-width `<PdpRecommendationsSection key={product.slug} />` cleanly below the 2-column desktop grid, and a sticky bottom floating action bar.
 
 ### `SearchResultsPage` (`apps/storefront/src/pages/SearchResultsPage/SearchResultsPage.tsx`)
 - **Route:** `/search` (lazy-loaded chunk wrapped in `<ErrorBoundary>` + `<Suspense>` inside `App.tsx`)
@@ -92,7 +92,7 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 
 ### `NotFoundPage` (`apps/storefront/src/pages/NotFoundPage/NotFoundPage.tsx`)
 - **Route:** `*` (and unknown product slugs)
-- **Behavior:** Renders semantic `<div>` inside `RootLayout`'s `<main>`, sets 404 SEO metadata via `<Helmet>`, and provides recovery links back to `/` and `/search`.
+- **Behavior:** Renders inside `RootLayout`'s `<main>` using `@luiquecruz/ui/container` and `@luiquecruz/ui/card`, sets 404 SEO metadata via `<Helmet>`, and provides a recovery link back to `/`.
 
 ---
 
