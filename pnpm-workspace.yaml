@@ -10,3 +10,4 @@ allowBuilds:
 overrides:
   handlebars: '>=4.7.10'
   esbuild: '>=0.25.0'
+  cross-spawn: '>=7.1.0'
