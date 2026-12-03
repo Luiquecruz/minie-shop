@@ -23,7 +23,9 @@ Framework-free contracts and helpers enforced by Oxlint (`domain/` cannot import
   - `suggestProducts(params, signal?)` (`GET /search/suggest` returning `categorySlug`)
   - `getProductRecommendations(params, signal?)` (`GET /products/:slug/recommendations`)
   - `getCrossSell(params, signal?)` (`GET /recommendations/cross-sell`)
-- **`errors.ts` (`src/domain/errors.ts`):** Pure type guards (`isNotFoundError`, `getErrorCode`, `getErrorStatus`) so presentation layers inspect error semantics without importing `infrastructure/http/errors`.
+- **`CheckoutRepository` (`src/domain/repositories/CheckoutRepository.ts`):** Domain port for `createOrder(request, { idempotencyKey, signal?, cartSnapshot? })` and `getOrderById(orderId, { signal? })`.
+- **`PostalCodeLookupPort` (`src/domain/repositories/PostalCodeLookupPort.ts`):** Region-neutral port for postal code auto-fill lookups (`lookup(postalCodeDigits, signal?)`).
+- **`errors.ts` (`src/domain/errors.ts`):** Pure type guards (`isNotFoundError`, `getErrorCode`, `isPaymentDeclinedError`) so presentation layers inspect error semantics without importing `infrastructure/http/errors`.
 
 ---
 
@@ -40,7 +42,11 @@ Framework-free contracts and helpers enforced by Oxlint (`domain/` cannot import
 - **Repositories (`src/infrastructure/repositories/`):**
   - `HttpProductRepository.ts`: Production repository instantiated in the composition root (`apps/storefront/src/main.tsx`) and injected via `ProductRepositoryProvider`.
   - `MockProductRepository.ts`: Deterministic in-memory test/offline twin backed by `src/test/fixtures/catalogFixture.ts`, supporting `hybrid`/`keyword`/`postgres` search simulation and failure modes.
+  - `MockCheckoutRepository.ts`: Frontend-first `CheckoutRepository` implementation with PCI-safe `sessionStorage` persistence (`minieshop:mock-orders`, masked CPF only), per-`idempotencyKey` deduplication, deterministic `PAYMENT_DECLINED` simulation, Pix 1h expiration reconciliation (`awaiting_payment` -> `cancelled`), and tolerant `clientOrderConfirmationDtoSchema` validation.
   - `productRepositoryContract.test.ts`: Shared contract test suite verifying behavioral parity between `HttpProductRepository` and `MockProductRepository`.
+- **Postal Code Lookup Adapters (`src/infrastructure/postalCode/`):**
+  - `ViaCepLookupAdapter.ts`: Calls ViaCEP with a `2500ms` timeout chained with caller `AbortSignal`, parses via `clientViaCepResponseSchema.safeParse()`, validates Brazilian UF against `BRAZIL_UFS`, and falls back silently to `null` on errors/timeouts/aborts.
+  - `MockPostalCodeLookupAdapter.ts`: Deterministic offline CEP fixture adapter for Vitest and CI.
 - **Search Client Adapter (`src/infrastructure/search/instantSearchAdapter.ts`):**
   - `createStorefrontSearchClient(repository, currency)` bridges `react-instantsearch` pagination (`page`, `hitsPerPage = 24`) to `ProductRepository.searchProducts`, short-circuiting empty queries and `offset > 200` without network requests. Exposed to UI components via `useStorefrontSearchClient()` in `src/hooks/useSearch.ts`.
 
@@ -49,4 +55,5 @@ Framework-free contracts and helpers enforced by Oxlint (`domain/` cannot import
 ## 3. Composition Root & Context (`src/main.tsx`, `src/context/`)
 
 - `productRepositoryContext.ts` holds only the `ProductRepository` port type (zero concrete `HttpProductRepository` import).
-- `main.tsx` instantiates the default `HttpProductRepository` and passes it to `<ProductRepositoryProvider repository={repository}>`, while Vitest suites inject `new MockProductRepository()`.
+- `checkoutServicesContext.ts` & `CheckoutServicesProvider.tsx` inject `CheckoutRepository`, `PostalCodeLookupPort`, `CheckoutRegionCapabilities` (`src/config/checkoutRegionCapabilities.ts`), and transient `isSubmittingOrder` state.
+- `main.tsx` instantiates `HttpProductRepository`, `MockCheckoutRepository`, and `ViaCepLookupAdapter` and passes them to `ProductRepositoryProvider` and `CheckoutServicesProvider`, while Vitest suites inject test fakes (`MockProductRepository`, `MockCheckoutRepository`, `MockPostalCodeLookupAdapter`).

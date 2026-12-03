@@ -9,15 +9,21 @@ import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { Dropdown } from '@luiquecruz/ui/dropdown';
 import { AppRoutes } from '../../App';
+import { BR_CHECKOUT_CAPABILITIES } from '../../config/checkoutRegionCapabilities';
+import { CheckoutServicesProvider } from '../../context/CheckoutServicesProvider';
 import ErrorBoundary from '../../components/ErrorBoundary/ErrorBoundary';
 import { ProductRepositoryProvider } from '../../context/ProductRepositoryProvider';
 import { I18nProvider } from '../../i18n';
+import { MockPostalCodeLookupAdapter } from '../../infrastructure/postalCode/MockPostalCodeLookupAdapter';
+import { MockCheckoutRepository } from '../../infrastructure/repositories/MockCheckoutRepository';
 import { MockProductRepository } from '../../infrastructure/repositories/MockProductRepository';
 import { createAppStore } from '../../store';
 import { FIXTURE_PRODUCTS_DETAIL } from '../../test/fixtures/catalogFixture';
 
 function renderFullApp(initialEntries: string[] = ['/']) {
   const repository = new MockProductRepository();
+  const checkoutRepository = new MockCheckoutRepository();
+  const postalCodeLookup = new MockPostalCodeLookupAdapter();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -30,13 +36,19 @@ function renderFullApp(initialEntries: string[] = ['/']) {
       <HelmetProvider>
         <I18nProvider initialLocale="en">
           <ProductRepositoryProvider repository={repository}>
-            <QueryClientProvider client={queryClient}>
-              <Provider store={store}>
-                <MemoryRouter initialEntries={initialEntries}>
-                  <AppRoutes />
-                </MemoryRouter>
-              </Provider>
-            </QueryClientProvider>
+            <CheckoutServicesProvider
+              checkoutRepository={checkoutRepository}
+              postalCodeLookup={postalCodeLookup}
+              regionCapabilities={BR_CHECKOUT_CAPABILITIES}
+            >
+              <QueryClientProvider client={queryClient}>
+                <Provider store={store}>
+                  <MemoryRouter initialEntries={initialEntries}>
+                    <AppRoutes />
+                  </MemoryRouter>
+                </Provider>
+              </QueryClientProvider>
+            </CheckoutServicesProvider>
           </ProductRepositoryProvider>
         </I18nProvider>
       </HelmetProvider>,
@@ -53,6 +65,11 @@ describe('RootLayout Landmarks, Skip Link, ErrorBoundary & WCAG Keyboard Control
     },
     { label: 'Search', path: '/search?q=fone' },
     { label: 'Cart', path: '/cart' },
+    { label: 'Checkout', path: '/checkout' },
+    {
+      label: 'OrderConfirmation',
+      path: '/checkout/confirmation/00000000-0000-4000-8000-000000000999',
+    },
     { label: 'NotFound', path: '/missing/does-not-exist' },
   ])(
     'mounts $label inside RootLayout with a single <main>, skip link, and 0 vitest-axe violations',
@@ -80,7 +97,7 @@ describe('RootLayout Landmarks, Skip Link, ErrorBoundary & WCAG Keyboard Control
         expect(
           await screen.findByText(FIXTURE_PRODUCTS_DETAIL[0].name),
         ).toBeInTheDocument();
-      } else if (path === '/cart') {
+      } else if (path === '/cart' || path.startsWith('/checkout')) {
         expect(
           await screen.findByRole('heading', { level: 1 }),
         ).toBeInTheDocument();

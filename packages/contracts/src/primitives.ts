@@ -16,6 +16,7 @@ export const ERROR_CODES = [
   'UNAUTHENTICATED',
   'FORBIDDEN',
   'CSRF_INVALID',
+  'PAYMENT_DECLINED',
 ] as const;
 
 export const SUPPORTED_CURRENCY_CODES = ['BRL', 'USD', 'EUR'] as const;
@@ -73,3 +74,48 @@ export const BRAZIL_UFS = [
 export const STAFF_ROLE_CODES = ['admin', 'catalog_manager', 'support'] as const;
 
 export const AUDIT_ACTOR_TYPES = ['system', 'customer', 'staff'] as const;
+
+export const PAYMENT_METHODS = ['pix', 'credit_card'] as const;
+
+export const CARD_BRANDS = ['visa', 'mastercard', 'elo', 'amex', 'hipercard', 'unknown'] as const;
+
+export const DOCUMENT_TYPES = ['CPF'] as const;
+
+export const ORDER_STATUSES = ['confirmed', 'awaiting_payment', 'cancelled'] as const;
+
+export const PIX_EXPIRATION_MS = 3_600_000 as const;
+
+export const MAX_INSTALLMENTS = 12 as const;
+
+export const INTEREST_FREE_INSTALLMENTS = 5 as const;
+
+export const CHECKOUT_ERROR_CODES = [
+  'checkout.error.fullNameRequired',
+  'checkout.error.fullNameTooShort',
+  'checkout.error.fullNameTooLong',
+  'checkout.error.invalidEmail',
+  'checkout.error.invalidPhone',
+  'checkout.error.invalidCpf',
+  'checkout.error.invalidPostalCode',
+  'checkout.error.streetRequired',
+  'checkout.error.streetTooLong',
+  'checkout.error.numberRequired',
+  'checkout.error.numberTooLong',
+  'checkout.error.invalidComplement',
+  'checkout.error.complementTooLong',
+  'checkout.error.neighborhoodRequired',
+  'checkout.error.neighborhoodTooLong',
+  'checkout.error.cityRequired',
+  'checkout.error.cityTooLong',
+  'checkout.error.invalidState',
+  'checkout.error.invalidCardNumber',
+  'checkout.error.cardholderRequired',
+  'checkout.error.cardholderTooLong',
+  'checkout.error.invalidCardExpiry',
+  'checkout.error.cardExpired',
+  'checkout.error.invalidCvv',
+  'checkout.error.invalidCvvAmex',
+  'checkout.error.invalidInstallments',
+] as const;
+
+export type CheckoutErrorCode = (typeof CHECKOUT_ERROR_CODES)[number];

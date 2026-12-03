@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../utils/cn.js';
 
 /**
@@ -10,6 +10,8 @@ export type InputSize = 'sm' | 'md' | 'lg';
  * Props for the `Input` native text control primitive.
  */
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
+  /** Optional ref forwarded to the native `<input>` element. */
+  ref?: Ref<HTMLInputElement>;
   /** Visual height and padding preset. */
   size?: InputSize;
   /** Native HTML `size` attribute forwarded to `<input>` when needed. */
@@ -38,6 +40,7 @@ const INPUT_BASE_CLASSES =
  * visible `:focus-visible` outline, and optional start/end adornments.
  */
 export function Input({
+  ref,
   size = 'md',
   htmlSize,
   invalid = false,
@@ -53,6 +56,7 @@ export function Input({
   if (!startAdornment && !endAdornment) {
     return (
       <input
+        ref={ref}
         size={htmlSize}
         aria-invalid={resolvedAriaInvalid}
         className={cn(INPUT_BASE_CLASSES, INPUT_SIZE_CLASSES[size], className)}
@@ -74,6 +78,7 @@ export function Input({
         </span>
       )}
       <input
+        ref={ref}
         size={htmlSize}
         aria-invalid={resolvedAriaInvalid}
         className={cn(

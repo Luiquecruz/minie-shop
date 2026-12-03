@@ -17,7 +17,7 @@ Tracks all implemented user-facing features, their entry points, dependencies, a
 | `F-07` | Stack-Pinned Strict TypeScript & Shared Contracts | Pre-Phase 6 & Post-Phase 8 | `packages/config/*`, `packages/contracts/*`, `apps/*/tsconfig.json` | Implemented |
 | `F-08` | TanStack Query Caching, Optimistic Favorites & DEV Chaos Controls | Phase 6 & Pre-DS | `src/query/*`, `useProducts.ts`, `useFavorites.ts`, `useDevChaos.ts`, `ApiDebugFab.tsx` | Implemented |
 | `F-09` | Dedicated Cart Page (Pure Redux + Memoized Selectors) | Phase 6 (Inc. 2) & Phase 8 | `CartPage.tsx`, `cartSlice.ts`, `cartSelectors.ts`, `cartStorage.ts`, `useCart.ts` | Implemented |
-| `F-10` | Checkout Flow & Order Confirmation | Post-Phase 8 | — | Planned |
+| `F-10` | Checkout Flow & Order Confirmation (Frontend-First) | Phase 9 (`SDD-0008`) | `CheckoutPage.tsx`, `OrderConfirmationPage.tsx`, `MockCheckoutRepository.ts`, `ViaCepLookupAdapter.ts`, `useCheckout.ts`, `checkoutMasks.ts`, `@minieshop/contracts/checkout/client` | Implemented |
 | `F-11` | Storefront Internationalization (`en` + `pt-BR`) | Phase 6.1 | `src/i18n/*`, `Navbar.tsx`, `useCurrency.ts`, all storefront pages/components | Implemented |
 | `F-12` | Lazy Search Results Route (`/search`) via React InstantSearch | Phase 7 (`S08.3`) & Phase 8 | `SearchResultsPage.tsx`, `instantSearchAdapter.ts`, `searchUrlParams.ts`, `ErrorBoundary.tsx` | Implemented |
 | `F-13` | Lazy PDP Recommendations & Inline Cart Cross-Sell Carousels | Phase 7 (`R05`) & Phase 8 | `RecommendationCarousel.tsx`, `@luiquecruz/ui/carousel`, `PdpRecommendationsSection.tsx`, `CartCrossSellSection.tsx`, `useRecommendations.ts`, `useInView.ts` | Implemented |
@@ -61,7 +61,15 @@ Tracks all implemented user-facing features, their entry points, dependencies, a
 - **Capabilities:**
   - `MiniCart` uses native `<dialog>.showModal()` with right-aligned slide-in drawer, backdrop click, `Escape` dismissal, body scroll lock, focus restoration, and clean document landmarks.
   - Pure Redux `cartSlice` (frozen in Phase 7) + memoized `createSelector` (`cartSelectors.ts`) + `React.memo` subcomponents (`CartHeader`, `CartItemRow`, `CartPromoBox`, `CartShippingSelector`, `CartOrderNote`, `CartOrderSummary`) + versioned `v2` `localStorage` persistence via `createListenerMiddleware`.
-  - Supports quantity clamping (`1..stock`), 300ms debounced stock validation (`useStockValidationQuery`), promo codes (`MINIE10`, `MINIE20`, `FREESHIP`), shipping method selection, free-shipping threshold indicator, and order notes (`maxLength = 200`).
+  - Supports quantity clamping (`1..stock`), 300ms debounced stock validation (`useStockValidationQuery`), promo codes (`MINIE10`, `MINIE20`, `FREESHIP`), shipping method selection, free-shipping threshold indicator, order notes (`maxLength = 200`), and inline cross-sell adds.
+  - **Proceed to Checkout** in `CartOrderSummary` and `MiniCart` (closing the drawer first) navigates to `/checkout`, and `MiniCart` disables cart mutation/checkout controls while `useIsCheckoutSubmitting()` is `true`.
+
+### F-10: Guest-First Checkout & Order Confirmation (`SDD-0008`)
+- **Routes:** Lazy-loaded `/checkout` (`CheckoutPage`) and `/checkout/confirmation/:orderId` (`OrderConfirmationPage`) inside `RootLayout`.
+- **Capabilities:**
+  - Single-page 3-section checkout (`1. Identification`, `2. Delivery`, `3. Payment`) with pre-submit simulation notice, empty-cart guard, sticky desktop summary (`380px`), upfront collapsible mobile summary, and `CartOrderSummary`/`MiniCart`/`PDP Buy Now` entrypoints.
+  - Canonical Zod 4 schema (`checkoutFormSchema` in `@minieshop/contracts/checkout/client`), "reward early, punish late" `onBlur`/`onChange` validation, single polite `role="status"` blur/autofill announcements, assertive `CheckoutErrorSummary` (`role="alert"`) with 1-click field focus jumps, and reactive `EN`/`PT-BR` error code translation.
+  - Region-neutral contracts + `CheckoutRegionCapabilities` (`BR` default), CEP auto-fill (`ViaCepLookupAdapter`, `2500ms` timeout, `AbortSignal`, pending-edit protection, silent manual fallback), Pix (deterministic SVG QR, copyable code, 1h `expiresAt` -> `cancelled` reload reconciliation), Credit Card (Luhn, live SVG brand badge, `MM/YY` expiry, 3/4-digit Amex CVV, `1x`–`5x` interest-free & `6x`–`12x` integer-cent remainder-safe schedule, deterministic `0002` decline + 1-click Switch to Pix), and PCI-safe `MutationCache` + Web Locks mid-flight cart reconciliation.
 
 ### F-08: TanStack Query Caching, Optimistic Favorites & DEV Chaos Controls
 - **Capabilities:**

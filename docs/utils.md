@@ -14,6 +14,7 @@ Tracks pure, framework-agnostic utility modules under `apps/storefront/src/utils
 | `currency.ts` | `apps/storefront/src/utils/currency.ts` | `SUPPORTED_CURRENCIES`, `SUPPORTED_CURRENCY_LIST`, `DEFAULT_CURRENCY`, `isCurrencyCode` | Display metadata and runtime type guard for supported ISO-4217 currencies (`BRL`, `USD`, `EUR`) — zero client FX rates |
 | `money.ts` | `apps/storefront/src/utils/money.ts` | `formatMoney`, `formatCents` | Integer-cents `MoneyDTO` formatting via `Intl.NumberFormat` at the UI display boundary |
 | `catalogUrlParams.ts` | `apps/storefront/src/utils/catalogUrlParams.ts` | `CatalogUrlState`, `parseCatalogUrlParams`, `serializeCatalogUrlParams`, `hasActiveCatalogFilters` | Zod-validated parsing and canonical serialization of PLP filter/sort `URLSearchParams` |
+| `checkoutMasks.ts` | `apps/storefront/src/utils/checkoutMasks.ts` | `formatCpf`, `maskCpf`, `formatCep`, `formatBrazilPhone`, `formatCardNumber`, `formatCardExpiry` | Pure progressive input formatters and PCI/PII-safe CPF masker (`***.***.***-XX`) for checkout |
 | `searchUrlParams.ts` | `apps/storefront/src/utils/searchUrlParams.ts` | `MAX_SEARCH_QUERY_LENGTH`, `parseSearchUrlQuery`, `serializeSearchUrlQuery` | Plain TypeScript trimming and length capping (`200` chars) of `/search?q=` |
 
 ---

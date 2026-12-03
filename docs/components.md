@@ -13,9 +13,9 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 | `Button` | `@luiquecruz/ui/button` | Server-safe | Variants (`primary`, `secondary`, `ghost`, `danger`), sizes (`sm`, `md`, `lg`), `loading` spinner (`aria-busy`), default `type="button"`, and explicit `render` prop polymorphism |
 | `Card` (`Root`, `Header`, `Body`, `Footer`) | `@luiquecruz/ui/card` | Server-safe | RSC-safe Compound Component via named exports (`CardRoot`, `CardHeader`, `CardBody`, `CardFooter`) and ESM namespace aliases (`import * as Card from '@luiquecruz/ui/card'`) |
 | `Container` | `@luiquecruz/ui/container` | Server-safe | Canonical `1280px` (`max-w-storefront`) centered layout boundary with responsive horizontal padding |
-| `Field` & `Input` | `@luiquecruz/ui/input` | Server-safe | `Field` wires `<label htmlFor>`, `aria-describedby`, and `aria-invalid` via `React.useId()`; `Input` styles native `<input>` with adornments, `:focus-visible` outline, and `:user-invalid` |
+| `Field` & `Input` | `@luiquecruz/ui/input` | Server-safe | `Field` wires `<label htmlFor>`, `aria-describedby`, `aria-invalid`, and optional `errorLiveMode` (`'alert' \| 'none'`) via `React.useId()`; `Input` forwards React 19 `ref` and styles native `<input>` with adornments, `:focus-visible` outline, and `:user-invalid` |
 | `IconButton` | `@luiquecruz/ui/icon-button` | Server-safe | Square icon-only button enforcing a required `aria-label` prop at compile time (`min-h-8 min-w-8` minimum target size) |
-| `Select` | `@luiquecruz/ui/select` | Server-safe | Styled native `<select>` using `appearance-none` and decorative inline chevron SVG |
+| `Select` | `@luiquecruz/ui/select` | Server-safe | Styled native `<select>` forwarding React 19 `ref` and using `appearance-none` plus a decorative inline chevron SVG |
 | `Skeleton` | `@luiquecruz/ui/skeleton` | Server-safe | Theme-adaptive `.skeleton-shimmer` (`rectangular`, `text`, `circle`) respecting `prefers-reduced-motion` |
 | `Spinner` | `@luiquecruz/ui/spinner` | Server-safe | Accessible inline SVG spinner (`role="status"` + `sr-only` label, or `decorative` inside loading buttons) respecting `motion-reduce` |
 | `VisuallyHidden` | `@luiquecruz/ui/visually-hidden` | Server-safe | Tailwind `sr-only` wrapper with optional `focusable` (`focus-within:not-sr-only`) mode |
@@ -42,6 +42,8 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 | **Page** | `ProductDetailPage` | `apps/storefront/src/pages/ProductDetailPage/ProductDetailPage.tsx` | Phases 4, 6, 7 & Pre-DS |
 | **Page** | `SearchResultsPage` | `apps/storefront/src/pages/SearchResultsPage/SearchResultsPage.tsx` | Phase 7 (`S08.3`, lazy) & Pre-DS |
 | **Page** | `CartPage` | `apps/storefront/src/pages/CartPage/CartPage.tsx` | Phases 6, 7 & Pre-DS |
+| **Page** | `CheckoutPage` | `apps/storefront/src/pages/CheckoutPage/CheckoutPage.tsx` | Phase 9 (`SDD-0008`, lazy) |
+| **Page** | `OrderConfirmationPage` | `apps/storefront/src/pages/OrderConfirmationPage/OrderConfirmationPage.tsx` | Phase 9 (`SDD-0008`, lazy) |
 | **Page** | `NotFoundPage` | `apps/storefront/src/pages/NotFoundPage/NotFoundPage.tsx` | Phase 6 & Pre-DS |
 | **Component** | `ApiDebugFab` | `apps/storefront/src/components/ApiDebugFab/ApiDebugFab.tsx` | Phase 6 (DEV-only, lazy) & Pre-DS |
 | **Component** | `AttributeIcon` | `apps/storefront/src/components/AttributeIcon/AttributeIcon.tsx` | Phase 6 |
@@ -88,7 +90,19 @@ Tracks all layout shells, route pages, and domain components under `apps/storefr
 - **Route:** `/cart`
 - **Subcomponents (`apps/storefront/src/pages/CartPage/components/`):** Memoized `CartHeader`, `CartItemRow`, `CartPromoBox`, `CartShippingSelector`, `CartOrderNote`, `CartOrderSummary`, and `CartCrossSellSection`.
 - **Dependencies:** Granular Redux cart hooks (`src/hooks/useCart.ts`), `useCartQuoteSync`, `useCurrency`, `useDebounce`, `useStockValidationQuery`, `Helmet`.
-- **Behavior:** Isolates re-renders strictly to affected cart sections; handles quantity clamping with visible inset `focus-visible` outlines, debounced stock validation, promo codes (`MINIE10`, `MINIE20`, `FREESHIP`), server-quoted shipping selection, order notes, empty state, and inline cross-sell adds.
+- **Behavior:** Isolates re-renders strictly to affected cart sections; handles quantity clamping with visible inset `focus-visible` outlines, debounced stock validation, promo codes (`MINIE10`, `MINIE20`, `FREESHIP`), server-quoted shipping selection, order notes, empty state, and inline cross-sell adds; navigates to `/checkout` on **Proceed to Checkout**.
+
+### `CheckoutPage` (`apps/storefront/src/pages/CheckoutPage/CheckoutPage.tsx`)
+- **Route:** `/checkout` (lazy-loaded chunk wrapped in `<ErrorBoundary>` + `<Suspense>` inside `App.tsx`)
+- **Subcomponents (`apps/storefront/src/pages/CheckoutPage/`):** `CheckoutErrorSummary`, `CheckoutIdentificationSection`, `CheckoutDeliverySection`, `CheckoutPaymentSection`, `CheckoutOrderSummary`, and `CardBrandIcon`.
+- **Dependencies:** `checkoutFormSchema`, `calculateInstallmentSchedule`, `detectCardBrand` (`@minieshop/contracts/checkout/client`), `useCheckoutServices`, `useCreateOrderMutation`, `usePostalCodeLookup`, `useMidFlightCartReconciliation`, `useCartQuoteSync`, `useCartSummaryState`, `Helmet`.
+- **Behavior:** Renders empty-cart guard, pre-submit simulation notice, sticky desktop summary + collapsible mobile top summary, 3 numbered sections (`1. Identification`, `2. Delivery`, `3. Payment`), accessible `ErrorSummary` focus + field jumps, "reward early, punish late" validation, CEP auto-fill with pending-edit protection, Pix & 1x–12x Credit Card installments, deterministic `0002` decline -> 1-click Switch to Pix, and PCI-safe mid-flight cart reconciliation before navigating to `/checkout/confirmation/:orderId`.
+
+### `OrderConfirmationPage` (`apps/storefront/src/pages/OrderConfirmationPage/OrderConfirmationPage.tsx`)
+- **Route:** `/checkout/confirmation/:orderId` (lazy-loaded chunk wrapped in `<ErrorBoundary>` + `<Suspense>` inside `App.tsx`)
+- **Subcomponents:** `PixPaymentPanel` (`apps/storefront/src/pages/OrderConfirmationPage/PixPaymentPanel.tsx`), `CardBrandIcon`.
+- **Dependencies:** `useOrderConfirmationQuery`, `formatMoney`, `formatCep`, `Helmet`.
+- **Behavior:** Displays simulation notice, order number & status badge, inline JSX `<svg>` Pix QR code + copyable code + 1h countdown/expired recovery (`cancelled`), or safe Credit Card summary + masked CPF + pricing breakdown + non-blocking account teaser + missing-order fallback.
 
 ### `NotFoundPage` (`apps/storefront/src/pages/NotFoundPage/NotFoundPage.tsx`)
 - **Route:** `*` (and unknown product slugs)

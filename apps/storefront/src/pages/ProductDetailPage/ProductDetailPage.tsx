@@ -28,7 +28,7 @@ export function ProductDetailPage() {
     slug: string;
   }>();
   const navigate = useNavigate();
-  const { addToCart } = useCartActions();
+  const { addToCart, closeCart } = useCartActions();
   const { t } = useI18n();
   const {
     isFavorite,
@@ -206,7 +206,8 @@ export function ProductDetailPage() {
 
   const handleBuyNow = (): void => {
     addToCart(product);
-    showAddedNotice(t('pdp.proceedingToCheckout', { name }));
+    closeCart();
+    navigate('/checkout');
   };
 
   return (

@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { Button } from '../button/Button.js';
 import { Field } from '../input/Field.js';
 import { Select } from './Select.js';
 
@@ -51,5 +53,40 @@ export const States: Story = {
     const currencySelect = canvas.getByLabelText('Currency');
     await userEvent.selectOptions(currencySelect, 'USD');
     await expect(currencySelect).toHaveValue('USD');
+  },
+};
+
+function SelectRefForwardingDemo() {
+  const selectRef = useRef<HTMLSelectElement>(null);
+
+  return (
+    <div className="max-w-sm space-y-4">
+      <Field label="State">
+        {(fieldProps) => (
+          <Select {...fieldProps} ref={selectRef} defaultValue="SP">
+            <option value="RJ">Rio de Janeiro (RJ)</option>
+            <option value="SP">Sao Paulo (SP)</option>
+          </Select>
+        )}
+      </Field>
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={() => {
+          selectRef.current?.focus();
+        }}
+      >
+        Focus state select
+      </Button>
+    </div>
+  );
+}
+
+export const RefForwarding: Story = {
+  render: () => <SelectRefForwardingDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Focus state select' }));
+    await expect(canvas.getByLabelText('State')).toHaveFocus();
   },
 };

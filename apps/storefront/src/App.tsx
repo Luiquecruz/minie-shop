@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
@@ -12,10 +12,16 @@ import { resolveLegacyProductPath } from './routes/legacyProductRedirects';
 
 const loadSearchResultsPage = () =>
   import('./pages/SearchResultsPage/SearchResultsPage');
+const loadCheckoutPage = () =>
+  import('./pages/CheckoutPage/CheckoutPage');
+const loadOrderConfirmationPage = () =>
+  import('./pages/OrderConfirmationPage/OrderConfirmationPage');
 
 const InitialSearchResultsPage = lazy(loadSearchResultsPage);
+const InitialCheckoutPage = lazy(loadCheckoutPage);
+const InitialOrderConfirmationPage = lazy(loadOrderConfirmationPage);
 
-function SearchRouteFallback() {
+function RouteLoadingFallback() {
   const { t } = useI18n();
   return (
     <div
@@ -29,19 +35,27 @@ function SearchRouteFallback() {
 }
 
 /**
- * Wraps the lazy-loaded SearchResultsPage so retrying after a transient chunk-load
+ * Wraps a lazy-loaded route so retrying after a transient chunk-load
  * failure creates a fresh `React.lazy` wrapper instead of re-throwing a cached rejection.
  */
-function LazySearchRoute({ resetKey }: { resetKey: string }) {
-  const [LazyPage, setLazyPage] = useState(() => InitialSearchResultsPage);
+function LazyRoute({
+  resetKey,
+  initialComponent,
+  loader,
+}: {
+  resetKey: string;
+  initialComponent: ComponentType;
+  loader: () => Promise<{ default: ComponentType }>;
+}) {
+  const [LazyPage, setLazyPage] = useState(() => initialComponent);
 
   const handleRetryChunk = useCallback(() => {
-    setLazyPage(() => lazy(loadSearchResultsPage));
-  }, []);
+    setLazyPage(() => lazy(loader));
+  }, [loader]);
 
   return (
     <ErrorBoundary resetKey={resetKey} onReset={handleRetryChunk}>
-      <Suspense fallback={<SearchRouteFallback />}>
+      <Suspense fallback={<RouteLoadingFallback />}>
         <LazyPage />
       </Suspense>
     </ErrorBoundary>
@@ -67,9 +81,38 @@ export function AppRoutes() {
           <Route index element={<ProductListingPage />} />
           <Route
             path="search"
-            element={<LazySearchRoute resetKey={location.key} />}
+            element={
+              <LazyRoute
+                key="search"
+                resetKey={location.key}
+                initialComponent={InitialSearchResultsPage}
+                loader={loadSearchResultsPage}
+              />
+            }
           />
           <Route path="cart" element={<CartPage />} />
+          <Route
+            path="checkout"
+            element={
+              <LazyRoute
+                key="checkout"
+                resetKey={location.key}
+                initialComponent={InitialCheckoutPage}
+                loader={loadCheckoutPage}
+              />
+            }
+          />
+          <Route
+            path="checkout/confirmation/:orderId"
+            element={
+              <LazyRoute
+                key="order-confirmation"
+                resetKey={location.key}
+                initialComponent={InitialOrderConfirmationPage}
+                loader={loadOrderConfirmationPage}
+              />
+            }
+          />
           <Route path="product/:id" element={<LegacyProductRedirect />} />
           <Route path=":category/:slug" element={<ProductDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />

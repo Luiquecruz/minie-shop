@@ -27,8 +27,10 @@ export interface FieldProps {
   label: ReactNode;
   /** Optional persistent helper text linked via `aria-describedby`. */
   description?: ReactNode;
-  /** Optional validation error message linked via `aria-describedby` and `role="alert"`. */
+  /** Optional validation error message linked via `aria-describedby`. */
   error?: ReactNode;
+  /** Controls whether the field error uses `role="alert"` (`'alert'`) or omits it for external error summaries (`'none'`). */
+  errorLiveMode?: 'alert' | 'none';
   /** Marks the field as required both visually and in `FieldControlProps`. */
   required?: boolean;
   /** Optional container class overrides. */
@@ -46,6 +48,7 @@ export function Field({
   label,
   description,
   error,
+  errorLiveMode = 'alert',
   required = false,
   className,
   children,
@@ -85,7 +88,11 @@ export function Field({
       )}
 
       {error && (
-        <p id={errorId} role="alert" className="text-xs font-medium text-danger-fg">
+        <p
+          id={errorId}
+          role={errorLiveMode === 'alert' ? 'alert' : undefined}
+          className="text-xs font-medium text-danger-fg"
+        >
           {error}
         </p>
       )}
