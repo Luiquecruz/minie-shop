@@ -11,3 +11,7 @@ overrides:
   handlebars: '>=4.7.10'
   esbuild: '>=0.25.0'
   cross-spawn: '>=7.1.0'
+  # Storybook 10 docgen transitive advisories (GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).
+  # Follow-up: evaluate upgrading @luiquecruz/ui to Storybook 11 so these overrides can be removed.
+  'glob@>=13.0.5 <=14.0.5': '>=14.0.6 <15.0.0'
+  'glob>minimatch': '>=11.0.8'
