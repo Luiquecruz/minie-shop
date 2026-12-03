@@ -177,6 +177,32 @@ describe('Core primitives SSR / RSC rendering contract', () => {
     expect(selectHtml).toContain('appearance-none');
   });
 
+  it('omits role="alert" on Field error when errorLiveMode="none" while keeping aria links', () => {
+    const html = renderToStaticMarkup(
+      <Field
+        id="cpf-input"
+        label="CPF"
+        description="Required for invoice."
+        error="Enter a valid CPF."
+        errorLiveMode="none"
+      >
+        {(controlProps) => <Input {...controlProps} ref={() => {}} />}
+      </Field>,
+    );
+
+    expect(html).toContain('id="cpf-input-error"');
+    expect(html).toContain('aria-describedby="cpf-input-description cpf-input-error"');
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).not.toContain('role="alert"');
+
+    const selectWithRefHtml = renderToStaticMarkup(
+      <Select aria-label="State" ref={() => {}} defaultValue="SP">
+        <option value="SP">SP</option>
+      </Select>,
+    );
+    expect(selectWithRefHtml).toContain('<select');
+  });
+
   it('renders Skeleton, Spinner, Container, and VisuallyHidden safely on the server', () => {
     const skeletonHtml = renderToStaticMarkup(
       <Skeleton variant="circle" className="h-10 w-10" />,

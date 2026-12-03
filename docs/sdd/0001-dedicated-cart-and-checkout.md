@@ -1,6 +1,6 @@
 # SDD-0001: Dedicated Cart Page & Checkout Flow
 
-- **Status:** In Progress (Increments 1 & 2 Implemented; Increment 3 Checkout Pending)
+- **Status:** Partially Superseded (Increments 1 & 2 Implemented; Increment 3 Checkout superseded by [`SDD-0008`](./0008-checkout-and-order-confirmation.md))
 - **Phase:** Phase 6
 - **Author:** Antigravity
 - **Date:** 2026-11-20 (Updated 2026-11-21 for Increment 2)
@@ -23,8 +23,8 @@ Users need a dedicated `/cart` workspace to review items, adjust quantities with
 - `React.memo`-wrapped `CartPage` subcomponents (`CartHeader`, `CartItemRow`, `CartPromoBox`, `CartShippingSelector`, `CartOrderNote`, `CartOrderSummary`).
 - Automated unit & `<Profiler>` test suite (`cartSlice.test.ts`, `cartSelectors.test.ts`, `CartPage.profiler.test.tsx`).
 
-### Out of Scope (Increment 3)
-- Dedicated Checkout form and Order Confirmation flow.
+### Out of Scope (Increment 3 — Superseded by [`SDD-0008`](./0008-checkout-and-order-confirmation.md))
+- Dedicated Checkout form and Order Confirmation flow *(now specified in [`docs/sdd/0008-checkout-and-order-confirmation.md`](./0008-checkout-and-order-confirmation.md))*.
 
 ## 3. Functional Requirements
 1. **FR-1 — Navigation & SEO:** Navigating to `/cart` renders `CartPage` with dynamic `<Helmet>` `<title>` (`Shopping Cart (N) | Minie Shop` or `Shopping Cart | Minie Shop`).

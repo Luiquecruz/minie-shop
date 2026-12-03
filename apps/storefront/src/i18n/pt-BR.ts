@@ -309,4 +309,173 @@ export const ptBRMessages: Record<MessageKey, string> = {
     'Ocorreu um erro inesperado ao renderizar esta seção.',
   'errorBoundary.retry': 'Tentar novamente',
   'errorBoundary.backToCatalog': 'Voltar ao catálogo',
+
+  // Checkout Page
+  'checkout.metaTitle': 'Finalizar Compra | Minie Shop',
+  'checkout.metaDescription':
+    'Conclua seu pedido como visitante com Pix ou cartão de crédito parcelado.',
+  'checkout.title': 'Finalizar Compra',
+  'checkout.subtitle':
+    'Compra rápida como visitante — não é necessário criar conta para concluir seu pedido.',
+  'checkout.guestBadge': 'Compra como visitante',
+  'checkout.simulationNoticeTitle': 'Ambiente de checkout simulado',
+  'checkout.simulationNoticeBody':
+    'Pedidos e pagamentos nesta versão são simulados localmente para demonstração. Nenhuma cobrança real será realizada.',
+  'checkout.emptyTitle': 'Seu carrinho está vazio',
+  'checkout.emptyDescription':
+    'Adicione pelo menos um item ao carrinho antes de prosseguir para o checkout.',
+  'checkout.exploreCatalog': 'Explorar Catálogo',
+  'checkout.viewCart': 'Ver Carrinho',
+  'checkout.mobileSummaryToggle': 'Resumo do pedido ({count} itens) · {total}',
+  'checkout.summaryHeading': 'Resumo do Pedido',
+  'checkout.editCart': 'Editar carrinho',
+  'checkout.itemsCount': '{count} itens',
+  'checkout.subtotal': 'Subtotal',
+  'checkout.discount': 'Desconto ({code})',
+  'checkout.shipping': 'Frete ({name})',
+  'checkout.free': 'Grátis',
+  'checkout.installmentInterest': 'Juros do parcelamento',
+  'checkout.total': 'Total',
+  'checkout.quoteMismatchNotice':
+    'Atualizando os valores na moeda selecionada. Aguarde ou tente novamente antes de finalizar o pedido.',
+  'checkout.errorSummaryTitle': 'Revise {count} campo(s) antes de enviar:',
+  'checkout.postalCodeAutofilled':
+    'Campos de endereço preenchidos a partir do CEP.',
+  'checkout.declineTitle': 'Pagamento com cartão recusado',
+  'checkout.declineBody':
+    'O emissor recusou este cartão simulado. Você pode tentar outro cartão ou mudar para Pix com um clique sem perder seus dados.',
+  'checkout.switchToPix': 'Mudar para Pix',
+
+  // Section 1 — Identification
+  'checkout.section1Title': '1. Identificação',
+  'checkout.fullNameLabel': 'Nome completo',
+  'checkout.fullNamePlaceholder': 'Ada Lovelace',
+  'checkout.emailLabel': 'E-mail',
+  'checkout.emailPlaceholder': 'ada@exemplo.com',
+  'checkout.phoneLabel': 'Telefone',
+  'checkout.phonePlaceholder': '(11) 99999-8888',
+  'checkout.phoneDescription':
+    'Usado exclusivamente para atualizações e notificações da entrega.',
+  'checkout.cpfLabel': 'CPF',
+  'checkout.cpfPlaceholder': '000.000.000-00',
+  'checkout.cpfDescription':
+    'Necessário para emissão da nota fiscal eletrônica (NF-e) e confirmação do Pix.',
+
+  // Section 2 — Delivery
+  'checkout.section2Title': '2. Entrega',
+  'checkout.postalCodeLabel': 'CEP',
+  'checkout.postalCodePlaceholder': '01001-000',
+  'checkout.postalCodeSearching': 'Buscando CEP...',
+  'checkout.streetLabel': 'Logradouro',
+  'checkout.streetPlaceholder': 'Nome da rua ou avenida',
+  'checkout.numberLabel': 'Número',
+  'checkout.numberPlaceholder': '100',
+  'checkout.complementLabel': 'Complemento (opcional)',
+  'checkout.complementPlaceholder': 'Apto, sala, bloco',
+  'checkout.neighborhoodLabel': 'Bairro',
+  'checkout.neighborhoodPlaceholder': 'Bairro',
+  'checkout.cityLabel': 'Cidade',
+  'checkout.cityPlaceholder': 'Cidade',
+  'checkout.stateLabel': 'Estado (UF)',
+  'checkout.statePlaceholder': 'Selecione o estado',
+  'checkout.shippingMethodLabel': 'Método de entrega',
+  'checkout.shippingMethodHint': 'Sincronizado com a seleção do carrinho.',
+
+  // Section 3 — Payment
+  'checkout.section3Title': '3. Pagamento',
+  'checkout.paymentPixTitle': 'Pix',
+  'checkout.paymentPixSubtitle': 'Aprovação instantânea · QR Code válido por 1 hora',
+  'checkout.paymentPixInfo':
+    'Após finalizar o pedido, geraremos um QR Code Pix simulado e um código copia e cola válido por 60 minutos.',
+  'checkout.paymentCardTitle': 'Cartão de Crédito',
+  'checkout.paymentCardSubtitle': 'Até 5x sem juros · até 12x',
+  'checkout.cardNumberLabel': 'Número do cartão',
+  'checkout.cardNumberPlaceholder': '0000 0000 0000 0000',
+  'checkout.cardBrandDetected': 'Bandeira detectada: {brand}',
+  'checkout.cardholderLabel': 'Nome no cartão',
+  'checkout.cardholderPlaceholder': 'Nome impresso no cartão',
+  'checkout.expiryLabel': 'Validade (MM/AA)',
+  'checkout.expiryPlaceholder': '12/30',
+  'checkout.cvvLabel': 'Código de segurança (CVV)',
+  'checkout.cvvPlaceholder': '123',
+  'checkout.cvvHintDefault': '3 dígitos no verso do cartão.',
+  'checkout.cvvHintAmex': '4 dígitos na frente do cartão Amex.',
+  'checkout.installmentsLabel': 'Parcelas',
+  'checkout.installmentInterestFree': '{count}x de {amount} sem juros',
+  'checkout.installmentWithInterest':
+    '{count}x de {amount} (+{rate}% · total {total})',
+  'checkout.installmentFirstNote':
+    'Primeira parcela de {first} (inclui {diff} centavo(s) de ajuste); demais de {rest}.',
+  'checkout.submitOrder': 'Finalizar pedido · {total}',
+  'checkout.submittingOrder': 'Processando pedido...',
+
+  // Checkout Zod Error Codes
+  'checkout.error.fullNameRequired': 'Informe seu nome completo.',
+  'checkout.error.fullNameTooShort':
+    'O nome completo deve ter pelo menos 2 caracteres.',
+  'checkout.error.invalidEmail': 'Informe um endereço de e-mail válido.',
+  'checkout.error.invalidPhone':
+    'Informe um telefone brasileiro válido com DDD (10 ou 11 dígitos).',
+  'checkout.error.invalidCpf': 'Informe um CPF válido com 11 dígitos.',
+  'checkout.error.invalidPostalCode': 'Informe um CEP válido com 8 dígitos.',
+  'checkout.error.streetRequired': 'Informe o logradouro.',
+  'checkout.error.numberRequired': 'Informe o número.',
+  'checkout.error.neighborhoodRequired': 'Informe o bairro.',
+  'checkout.error.cityRequired': 'Informe a cidade.',
+  'checkout.error.invalidState': 'Selecione um estado brasileiro válido (UF).',
+  'checkout.error.invalidCardNumber': 'Informe um número de cartão válido.',
+  'checkout.error.cardholderRequired': 'Informe o nome impresso no cartão.',
+  'checkout.error.invalidCardExpiry':
+    'Informe a validade no formato MM/AA.',
+  'checkout.error.cardExpired': 'A data de validade do cartão já expirou.',
+  'checkout.error.invalidCvv': 'Informe um CVV válido com 3 dígitos.',
+  'checkout.error.invalidCvvAmex':
+    'Informe um CVV Amex válido com 4 dígitos.',
+  'checkout.error.invalidInstallments':
+    'Selecione uma opção de parcelamento válida.',
+
+  // Order Confirmation Page
+  'confirmation.metaTitle': 'Confirmação do Pedido | Minie Shop',
+  'confirmation.metaDescription':
+    'Veja a confirmação do seu pedido simulado, itens, endereço de entrega e instruções de pagamento.',
+  'confirmation.simulationNoticeTitle': 'Confirmação de pedido simulado',
+  'confirmation.simulationNoticeBody':
+    'Este pedido e qualquer QR Code Pix exibido abaixo são simulados localmente para demonstração. Nenhum pagamento ou cobrança real foi processado.',
+  'confirmation.title': 'Pedido recebido',
+  'confirmation.orderNumberLabel': 'Número do pedido',
+  'confirmation.placedAtLabel': 'Realizado em',
+  'confirmation.status.confirmed': 'Confirmado',
+  'confirmation.status.awaiting_payment': 'Aguardando pagamento Pix',
+  'confirmation.status.cancelled': 'Cancelado (Pix expirado)',
+  'confirmation.customerHeading': 'Dados do cliente',
+  'confirmation.documentLabel': 'Documento',
+  'confirmation.addressHeading': 'Endereço de entrega',
+  'confirmation.itemsHeading': 'Itens do pedido',
+  'confirmation.paymentHeading': 'Detalhes do pagamento',
+  'confirmation.pixHeading': 'Pague com Pix',
+  'confirmation.pixInstructions':
+    'Escaneie o QR Code ou copie o código Pix abaixo em até 1 hora para concluir este pagamento simulado.',
+  'confirmation.pixCopyCode': 'Copiar código Pix',
+  'confirmation.pixCopied': 'Código Pix copiado para a área de transferência.',
+  'confirmation.pixExpiresAt': 'Expira às {time}',
+  'confirmation.pixCountdown': 'Tempo restante: {remaining}',
+  'confirmation.pixExpiredTitle': 'Prazo do Pix expirado',
+  'confirmation.pixExpiredBody':
+    'O prazo de 1 hora do Pix expirou antes da confirmação, portanto este pedido foi marcado como cancelado. Você pode iniciar um novo pedido quando quiser.',
+  'confirmation.pixStartNewOrder': 'Iniciar novo pedido',
+  'confirmation.cardSummaryLabel': '{brand} terminado em {last4}',
+  'confirmation.cardInstallmentsSummary':
+    '{count}x ({first} na 1ª · {rest} nas demais)',
+  'confirmation.accountTeaserTitle': 'Salve seus dados para a próxima compra',
+  'confirmation.accountTeaserBody':
+    'Contas de cliente e endereços salvos chegarão em uma versão futura para acelerar compras recorrentes.',
+  'confirmation.continueShopping': 'Continuar comprando',
+  'confirmation.loadErrorTitle': 'Não foi possível carregar o pedido',
+  'confirmation.loadErrorBody':
+    'Não conseguimos consultar este pedido no momento. Tente novamente em instantes.',
+  'confirmation.retryLoad': 'Tentar novamente',
+  'confirmation.notFoundTitle': 'Pedido não encontrado',
+  'confirmation.notFoundBody':
+    'Não encontramos este pedido nesta sessão do navegador. Pedidos simulados ficam armazenados apenas durante a sessão atual.',
+  'confirmation.backToCatalog': 'Voltar ao catálogo',
 };

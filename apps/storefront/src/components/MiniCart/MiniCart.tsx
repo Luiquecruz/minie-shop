@@ -10,6 +10,7 @@ import { Spinner } from '@luiquecruz/ui/spinner';
 import type { CartItem as CartItemType } from '../../types';
 import { useCart } from '../../hooks/useCart';
 import { useCartQuoteSync } from '../../hooks/useCartQuoteSync';
+import { useIsCheckoutSubmitting } from '../../hooks/useCheckout';
 import { useCurrency } from '../../hooks/useCurrency';
 import { useDebounce } from '../../hooks/useDebounce';
 import {
@@ -25,6 +26,7 @@ interface CartItemProps {
   onRemove: (id: string) => void;
   warning?: string;
   isPriceLoading?: boolean;
+  disabled?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ function CartItem({
   onRemove,
   warning,
   isPriceLoading = false,
+  disabled = false,
 }: CartItemProps) {
   const { formatPrice } = useCurrency();
   const { t } = useI18n();
@@ -149,6 +152,7 @@ function CartItem({
             size="sm"
             className="min-h-7 min-w-7 rounded-lg p-1 text-fg-muted hover:bg-danger-bg hover:text-danger-fg"
             onClick={() => onRemove(item.id)}
+            disabled={disabled}
             aria-label={t('miniCart.removeItemAria', { name: item.name })}
           >
             <svg
@@ -213,7 +217,7 @@ function CartItem({
               type="button"
               className="flex h-7 w-7 cursor-pointer items-center justify-center text-fg-heading transition-colors hover:bg-surface-chip disabled:cursor-not-allowed disabled:opacity-40"
               onClick={handleDecrement}
-              disabled={item.quantity <= 1}
+              disabled={disabled || item.quantity <= 1}
               aria-label={t('cart.decreaseQty')}
             >
               <svg
@@ -238,6 +242,7 @@ function CartItem({
               min="1"
               max={maxStock}
               value={item.quantity}
+              disabled={disabled}
               onChange={handleInputChange}
               className="h-7 w-10 border-x border-border bg-transparent text-center text-xs font-bold tabular-nums text-fg-heading focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               aria-label={t('cart.qtyLabel')}
@@ -247,7 +252,7 @@ function CartItem({
               type="button"
               className="flex h-7 w-7 cursor-pointer items-center justify-center text-fg-heading transition-colors hover:bg-surface-chip disabled:cursor-not-allowed disabled:opacity-40"
               onClick={handleIncrement}
-              disabled={item.quantity >= maxStock}
+              disabled={disabled || item.quantity >= maxStock}
               aria-label={t('cart.increaseQty')}
             >
               <svg
@@ -299,6 +304,7 @@ export function MiniCart() {
 
   const { currentCurrency, formatPrice } = useCurrency();
   const { t } = useI18n();
+  const isCheckoutSubmitting = useIsCheckoutSubmitting();
   const {
     hasCurrencyMismatch,
     isTotalsLoading,
@@ -308,8 +314,6 @@ export function MiniCart() {
   } = useCartQuoteSync(isOpen);
   const navigate = useNavigate();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const [feedbackNotice, setFeedbackNotice] = useState('');
-  const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -317,23 +321,9 @@ export function MiniCart() {
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    return () => {
-      if (noticeTimerRef.current !== null) {
-        window.clearTimeout(noticeTimerRef.current);
-      }
-    };
-  }, []);
-
   const handleCheckout = (): void => {
-    if (noticeTimerRef.current !== null) {
-      window.clearTimeout(noticeTimerRef.current);
-    }
-    setFeedbackNotice(t('miniCart.checkoutNotice'));
-    noticeTimerRef.current = window.setTimeout(() => {
-      setFeedbackNotice('');
-      noticeTimerRef.current = null;
-    }, 3500);
+    closeCart();
+    navigate('/checkout');
   };
 
   const handleViewCart = (): void => {
@@ -363,16 +353,6 @@ export function MiniCart() {
 
         <Drawer.Close ref={closeBtnRef} aria-label={t('miniCart.closeAria')} />
       </Drawer.Header>
-
-      {feedbackNotice && (
-        <Alert
-          tone="info"
-          role="status"
-          className="rounded-none border-x-0 border-t-0 px-5 py-2.5 text-xs"
-        >
-          {feedbackNotice}
-        </Alert>
-      )}
 
       {quoteError && (
         <Alert
@@ -411,6 +391,7 @@ export function MiniCart() {
                 onRemove={removeFromCart}
                 warning={stockWarnings[item.id]}
                 isPriceLoading={isItemPriceLoading(item.price.currency)}
+                disabled={isCheckoutSubmitting}
               />
             ))}
           </ul>
@@ -484,7 +465,12 @@ export function MiniCart() {
               size="lg"
               fullWidth
               onClick={handleCheckout}
-              disabled={isTotalsLoading || hasCurrencyMismatch || quoteError !== null}
+              disabled={
+                isTotalsLoading ||
+                hasCurrencyMismatch ||
+                quoteError !== null ||
+                isCheckoutSubmitting
+              }
             >
               {t('miniCart.proceedToCheckout')}
             </Button>

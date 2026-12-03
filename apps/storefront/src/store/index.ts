@@ -25,7 +25,7 @@ import cartReducer, {
 import {
   loadPersistedCartItems,
   loadPersistedCartPrefs,
-  savePersistedCartItems,
+  saveCartItemsWithLock,
   savePersistedCartPrefs,
 } from './persistence/cartStorage';
 import {
@@ -86,8 +86,7 @@ export function createAppStore(preloadedState?: Partial<RootState>) {
       applyCartQuote,
     ),
     effect: (_action, listenerApi) => {
-      const state = listenerApi.getState();
-      savePersistedCartItems(state.cart.items);
+      saveCartItemsWithLock(() => listenerApi.getState().cart.items);
     },
   });
 

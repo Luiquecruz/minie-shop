@@ -110,6 +110,8 @@ import { SEMANTIC_COLOR_TOKENS, cn as tokenCn } from '@luiquecruz/ui/tokens';
 
 export function ConsumerSmokeCheck() {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const selectRef = useRef<HTMLSelectElement | null>(null);
   const [open, setOpen] = useState(false);
   const [sort, setSort] = useState<'newest' | 'price'>('newest');
 
@@ -137,10 +139,10 @@ export function ConsumerSmokeCheck() {
       <Card.Root>
         <Card.Header>Header</Card.Header>
         <Card.Body>
-          <Field label="Email" error="Required">
-            {(props) => <Input {...props} type="email" />}
+          <Field label="Email" error="Required" errorLiveMode="none">
+            {(props) => <Input {...props} ref={inputRef} type="email" />}
           </Field>
-          <Select aria-label="Currency">
+          <Select ref={selectRef} aria-label="Currency">
             <option value="USD">USD</option>
           </Select>
           <Skeleton variant="text" />

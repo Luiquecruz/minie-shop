@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { BR_CHECKOUT_CAPABILITIES } from '../../../config/checkoutRegionCapabilities';
+import { CheckoutServicesContext } from '../../../context/checkoutServicesContext';
+import { MockPostalCodeLookupAdapter } from '../../../infrastructure/postalCode/MockPostalCodeLookupAdapter';
+import { MockCheckoutRepository } from '../../../infrastructure/repositories/MockCheckoutRepository';
 import { ProductRepositoryProvider } from '../../../context/ProductRepositoryProvider';
 import { MockProductRepository } from '../../../infrastructure/repositories/MockProductRepository';
 import { FIXTURE_PRODUCTS_DETAIL } from '../../../test/fixtures/catalogFixture';
@@ -491,21 +495,69 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
     });
   });
 
-  it('when Proceed to Checkout is clicked rapidly or MiniCart unmounts, resets and clears the checkout notice timer without leaking', async () => {
+  it('closes MiniCart and navigates to /checkout on Proceed to Checkout, and disables controls while checkout is submitting', async () => {
     const product = FIXTURE_PRODUCTS_DETAIL[0];
     const repository = new MockProductRepository();
     const store = createAppStore();
-    store.dispatch(addToCart({ product, quantity: 1 }));
+    store.dispatch(addToCart({ product, quantity: 2 }));
     store.dispatch(openCart());
 
     const queryClient = createTestQueryClient();
 
+    // First verify controls are disabled when isSubmittingOrder is true
     const { unmount } = render(
       <Provider store={store}>
         <QueryClientProvider client={queryClient}>
           <ProductRepositoryProvider repository={repository}>
-            <MemoryRouter>
+            <CheckoutServicesContext.Provider
+              value={{
+                checkoutRepository: new MockCheckoutRepository(),
+                postalCodeLookup: new MockPostalCodeLookupAdapter(),
+                regionCapabilities: BR_CHECKOUT_CAPABILITIES,
+                isSubmittingOrder: true,
+                beginSubmittingOrder: () => {},
+                endSubmittingOrder: () => {},
+              }}
+            >
+              <MemoryRouter>
+                <MiniCart />
+              </MemoryRouter>
+            </CheckoutServicesContext.Provider>
+          </ProductRepositoryProvider>
+        </QueryClientProvider>
+      </Provider>,
+    );
+
+    expect(
+      screen.getByRole('button', { name: /Proceed to Checkout/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /Decrease quantity/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /Increase quantity/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: new RegExp(`Remove ${product.name}`, 'i') }),
+    ).toBeDisabled();
+
+    unmount();
+
+    // Now verify Proceed to Checkout closes drawer and navigates to /checkout
+    const user = userEvent.setup();
+    render(
+      <Provider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <ProductRepositoryProvider repository={repository}>
+            <MemoryRouter initialEntries={['/cart']}>
               <MiniCart />
+              <Routes>
+                <Route path="/cart" element={<div>Cart View</div>} />
+                <Route
+                  path="/checkout"
+                  element={<div data-testid="checkout-route">Checkout Route</div>}
+                />
+              </Routes>
             </MemoryRouter>
           </ProductRepositoryProvider>
         </QueryClientProvider>
@@ -519,56 +571,44 @@ describe('MiniCart progressive multi-currency repricing (Phase 6.1)', () => {
       expect(checkoutButton).toBeEnabled();
     });
 
-    vi.useFakeTimers();
-    const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
-    const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
-    try {
-      fireEvent.click(checkoutButton);
-      expect(
-        screen.getByText('Checkout flow will be available in the next release.'),
-      ).toBeInTheDocument();
+    await user.click(checkoutButton);
+    expect(await screen.findByTestId('checkout-route')).toBeInTheDocument();
+    expect(store.getState().cart.isOpen).toBe(false);
+  });
 
-      act(() => {
-        vi.advanceTimersByTime(2_000);
-      });
-      fireEvent.click(checkoutButton);
+  it('navigates from CartOrderSummary Proceed to Checkout to /checkout', async () => {
+    const product = FIXTURE_PRODUCTS_DETAIL[0];
+    const repository = new MockProductRepository();
+    const store = createAppStore();
+    store.dispatch(addToCart({ product, quantity: 1 }));
+    const queryClient = createTestQueryClient();
+    const user = userEvent.setup();
 
-      // 4,000ms after first click (only 2,000ms after second click): notice must stay visible
-      act(() => {
-        vi.advanceTimersByTime(2_000);
-      });
-      expect(
-        screen.getByText('Checkout flow will be available in the next release.'),
-      ).toBeInTheDocument();
+    render(
+      <Provider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <ProductRepositoryProvider repository={repository}>
+            <MemoryRouter initialEntries={['/cart']}>
+              <Routes>
+                <Route path="/cart" element={<CartPage />} />
+                <Route
+                  path="/checkout"
+                  element={<div data-testid="checkout-route">Checkout Route</div>}
+                />
+              </Routes>
+            </MemoryRouter>
+          </ProductRepositoryProvider>
+        </QueryClientProvider>
+      </Provider>,
+    );
 
-      // 3,500ms after second click: notice dismisses cleanly
-      act(() => {
-        vi.advanceTimersByTime(1_500);
-      });
-      expect(
-        screen.queryByText('Checkout flow will be available in the next release.'),
-      ).not.toBeInTheDocument();
-
-      // Re-trigger notice and unmount while active -> pending 3,500ms timer is cleared
-      setTimeoutSpy.mockClear();
-      clearTimeoutSpy.mockClear();
-      fireEvent.click(checkoutButton);
-      expect(
-        screen.getByText('Checkout flow will be available in the next release.'),
-      ).toBeInTheDocument();
-
-      const noticeTimerIndex = setTimeoutSpy.mock.calls.findLastIndex(
-        ([, delay]) => delay === 3_500,
-      );
-      expect(noticeTimerIndex).toBeGreaterThanOrEqual(0);
-      const noticeTimerId = setTimeoutSpy.mock.results[noticeTimerIndex]?.value;
-
-      unmount();
-      expect(clearTimeoutSpy).toHaveBeenCalledWith(noticeTimerId);
-    } finally {
-      setTimeoutSpy.mockRestore();
-      clearTimeoutSpy.mockRestore();
-      vi.useRealTimers();
-    }
+    const proceedBtn = screen.getByRole('button', {
+      name: /Proceed to Checkout/i,
+    });
+    await waitFor(() => {
+      expect(proceedBtn).toBeEnabled();
+    });
+    await user.click(proceedBtn);
+    expect(await screen.findByTestId('checkout-route')).toBeInTheDocument();
   });
 });

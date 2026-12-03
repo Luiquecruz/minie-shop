@@ -6,8 +6,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { AppRoutes } from '../../App';
+import { BR_CHECKOUT_CAPABILITIES } from '../../config/checkoutRegionCapabilities';
+import { CheckoutServicesProvider } from '../../context/CheckoutServicesProvider';
 import { ProductRepositoryProvider } from '../../context/ProductRepositoryProvider';
 import { ApiError } from '../../infrastructure/http/errors';
+import { MockPostalCodeLookupAdapter } from '../../infrastructure/postalCode/MockPostalCodeLookupAdapter';
+import { MockCheckoutRepository } from '../../infrastructure/repositories/MockCheckoutRepository';
 import { MockProductRepository } from '../../infrastructure/repositories/MockProductRepository';
 import { createStorefrontQueryClient } from '../../query/queryClient';
 import { createAppStore } from '../../store';
@@ -20,19 +24,28 @@ function renderApp(
   const queryClient = createStorefrontQueryClient();
   const store = createAppStore();
 
-  return render(
-    <HelmetProvider>
-      <ProductRepositoryProvider repository={repository}>
-        <QueryClientProvider client={queryClient}>
-          <Provider store={store}>
-            <MemoryRouter initialEntries={initialEntries}>
-              <AppRoutes />
-            </MemoryRouter>
-          </Provider>
-        </QueryClientProvider>
-      </ProductRepositoryProvider>
-    </HelmetProvider>,
-  );
+  return {
+    store,
+    ...render(
+      <HelmetProvider>
+        <ProductRepositoryProvider repository={repository}>
+          <CheckoutServicesProvider
+            checkoutRepository={new MockCheckoutRepository()}
+            postalCodeLookup={new MockPostalCodeLookupAdapter()}
+            regionCapabilities={BR_CHECKOUT_CAPABILITIES}
+          >
+            <QueryClientProvider client={queryClient}>
+              <Provider store={store}>
+                <MemoryRouter initialEntries={initialEntries}>
+                  <AppRoutes />
+                </MemoryRouter>
+              </Provider>
+            </QueryClientProvider>
+          </CheckoutServicesProvider>
+        </ProductRepositoryProvider>
+      </HelmetProvider>,
+    ),
+  };
 }
 
 describe('Catalog, PDP, Cache staleTime, Redirects, 404, Retry & Optimistic Favorites', () => {
@@ -148,7 +161,7 @@ describe('Catalog, PDP, Cache staleTime, Redirects, 404, Retry & Optimistic Favo
     expect(favButton).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('when PDP Add to Cart and Buy Now are clicked rapidly or PDP unmounts, resets and clears the toast timer without leaking', async () => {
+  it('when PDP Add to Cart is clicked rapidly or PDP unmounts, resets and clears the toast timer; Buy Now adds, closes MiniCart, and navigates to /checkout', async () => {
     const repository = new MockProductRepository();
     const firstProduct = FIXTURE_PRODUCTS_DETAIL[0];
 
@@ -161,7 +174,6 @@ describe('Catalog, PDP, Cache staleTime, Redirects, 404, Retry & Optimistic Favo
     ).toBeInTheDocument();
 
     const addToCartBtn = screen.getByRole('button', { name: /^Add to Cart$/i });
-    const buyNowBtn = screen.getByRole('button', { name: /^Buy Now$/i });
 
     vi.useFakeTimers();
     const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
@@ -175,25 +187,22 @@ describe('Catalog, PDP, Cache staleTime, Redirects, 404, Retry & Optimistic Favo
       act(() => {
         vi.advanceTimersByTime(2_000);
       });
-      fireEvent.click(buyNowBtn);
-      expect(
-        screen.getByText(`Proceeding to checkout with "${firstProduct.name}"!`),
-      ).toBeInTheDocument();
+      fireEvent.click(addToCartBtn);
 
-      // 3,500ms after first click (only 1,500ms after Buy Now): toast must stay visible
+      // 3,500ms after first click (only 1,500ms after second click): toast must stay visible
       act(() => {
         vi.advanceTimersByTime(1_500);
       });
       expect(
-        screen.getByText(`Proceeding to checkout with "${firstProduct.name}"!`),
+        screen.getByText(`"${firstProduct.name}" added to cart!`),
       ).toBeInTheDocument();
 
-      // 3,000ms after Buy Now: toast dismisses cleanly
+      // 3,000ms after second click: toast dismisses cleanly
       act(() => {
         vi.advanceTimersByTime(1_500);
       });
       expect(
-        screen.queryByText(`Proceeding to checkout with "${firstProduct.name}"!`),
+        screen.queryByText(`"${firstProduct.name}" added to cart!`),
       ).not.toBeInTheDocument();
 
       // Trigger toast again and unmount while active -> pending 3,000ms timer is cleared
@@ -217,5 +226,19 @@ describe('Catalog, PDP, Cache staleTime, Redirects, 404, Retry & Optimistic Favo
       clearTimeoutSpy.mockRestore();
       vi.useRealTimers();
     }
+
+    // Buy Now adds product to cart, ensures MiniCart is closed, and navigates directly to /checkout
+    const user = userEvent.setup();
+    const { store } = renderApp(repository, [
+      `/${firstProduct.category.slug}/${firstProduct.slug}`,
+    ]);
+    const buyNowBtn = await screen.findByRole('button', { name: /^Buy Now$/i });
+    await user.click(buyNowBtn);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Checkout$/i }),
+    ).toBeInTheDocument();
+    expect(store.getState().cart.isOpen).toBe(false);
+    expect(store.getState().cart.items).toHaveLength(1);
   });
 });

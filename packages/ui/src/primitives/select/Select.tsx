@@ -1,4 +1,4 @@
-import type { SelectHTMLAttributes } from 'react';
+import type { Ref, SelectHTMLAttributes } from 'react';
 import { cn } from '../../utils/cn.js';
 
 /**
@@ -10,6 +10,8 @@ export type SelectSize = 'sm' | 'md' | 'lg';
  * Props for the `Select` styled native `<select>` primitive.
  */
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
+  /** Optional ref forwarded to the native `<select>` element. */
+  ref?: Ref<HTMLSelectElement>;
   /** Visual height and padding preset. */
   size?: SelectSize;
   /** Native HTML `size` attribute forwarded to `<select>` when needed. */
@@ -31,6 +33,7 @@ const SELECT_SIZE_CLASSES: Record<SelectSize, string> = {
  * while preserving full native keyboard, touch, and assistive-technology semantics.
  */
 export function Select({
+  ref,
   size = 'md',
   htmlSize,
   invalid = false,
@@ -45,6 +48,7 @@ export function Select({
   return (
     <div className={cn('relative inline-flex w-full items-center', wrapperClassName)}>
       <select
+        ref={ref}
         size={htmlSize}
         aria-invalid={resolvedAriaInvalid}
         className={cn(

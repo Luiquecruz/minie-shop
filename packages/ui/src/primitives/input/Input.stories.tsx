@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { Button } from '../button/Button.js';
 import { Field } from './Field.js';
 import { Input } from './Input.js';
 
@@ -57,5 +59,60 @@ export const FieldStates: Story = {
 
     const promoInput = canvas.getByLabelText(/Promo code/);
     await expect(promoInput).toHaveAttribute('aria-invalid', 'true');
+  },
+};
+
+function RefForwardingDemo() {
+  const plainRef = useRef<HTMLInputElement>(null);
+  const adornedRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div className="max-w-md space-y-4">
+      <Field label="Plain ref input">
+        {(fieldProps) => <Input {...fieldProps} ref={plainRef} placeholder="Focus target 1" />}
+      </Field>
+      <Field label="Adorned ref input">
+        {(fieldProps) => (
+          <Input
+            {...fieldProps}
+            ref={adornedRef}
+            startAdornment={<SearchIcon />}
+            placeholder="Focus target 2"
+          />
+        )}
+      </Field>
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            plainRef.current?.focus();
+          }}
+        >
+          Focus plain
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            adornedRef.current?.focus();
+          }}
+        >
+          Focus adorned
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export const RefForwarding: Story = {
+  render: () => <RefForwardingDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Focus plain' }));
+    await expect(canvas.getByLabelText('Plain ref input')).toHaveFocus();
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Focus adorned' }));
+    await expect(canvas.getByLabelText('Adorned ref input')).toHaveFocus();
   },
 };

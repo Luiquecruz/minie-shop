@@ -1,6 +1,5 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Alert } from '@luiquecruz/ui/alert';
+import { memo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@luiquecruz/ui/button';
 import { Skeleton } from '@luiquecruz/ui/skeleton';
 import { useCartSummaryState } from '../../../hooks/useCart';
@@ -37,16 +36,7 @@ export const CartOrderSummary = memo(function CartOrderSummary({
   } = useCartSummaryState();
   const { formatPrice } = useCurrency();
   const { t } = useI18n();
-  const [checkoutNotice, setCheckoutNotice] = useState('');
-  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (noticeTimerRef.current !== null) {
-        clearTimeout(noticeTimerRef.current);
-      }
-    };
-  }, []);
+  const navigate = useNavigate();
 
   const selectedShipping =
     shippingOptions.find((opt) => opt.id === shippingMethod) ??
@@ -71,14 +61,7 @@ export const CartOrderSummary = memo(function CartOrderSummary({
       : 100;
 
   const handleCheckout = (): void => {
-    if (noticeTimerRef.current !== null) {
-      clearTimeout(noticeTimerRef.current);
-    }
-    setCheckoutNotice(t('cart.checkoutNotice'));
-    noticeTimerRef.current = setTimeout(() => {
-      setCheckoutNotice('');
-      noticeTimerRef.current = null;
-    }, 4000);
+    navigate('/checkout');
   };
 
   return (
@@ -228,12 +211,6 @@ export const CartOrderSummary = memo(function CartOrderSummary({
           </dd>
         </div>
       </dl>
-
-      {checkoutNotice && (
-        <Alert tone="info" role="status" className="px-3.5 py-2.5 text-xs">
-          {checkoutNotice}
-        </Alert>
-      )}
 
       <div className="flex flex-col gap-2.5">
         <Button

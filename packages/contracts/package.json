@@ -51,6 +51,14 @@
     "./identity/admin": {
       "types": "./dist/identity/admin.d.ts",
       "import": "./dist/identity/admin.js"
+    },
+    "./checkout/public": {
+      "types": "./dist/checkout/public.d.ts",
+      "import": "./dist/checkout/public.js"
+    },
+    "./checkout/client": {
+      "types": "./dist/checkout/client.d.ts",
+      "import": "./dist/checkout/client.js"
     }
   },
   "scripts": {

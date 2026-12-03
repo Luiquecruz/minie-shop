@@ -181,6 +181,10 @@ export function useCartHasItems(): boolean {
   return useAppSelector(selectCartHasItems);
 }
 
+export function useCartItems(): CartItem[] {
+  return useAppSelector(selectCartItems);
+}
+
 export function useCartPageMeta(): { totalUnits: number; hasItems: boolean } {
   const totalUnits = useAppSelector(selectCartCount);
   const hasItems = useAppSelector(selectCartHasItems);

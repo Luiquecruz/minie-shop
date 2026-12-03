@@ -109,4 +109,14 @@ export const queryKeys = {
   favorites: {
     all: ['favorites'] as const,
   },
+  orders: {
+    all: ['orders'] as const,
+    detail: (orderId: string) =>
+      [...queryKeys.orders.all, 'detail', orderId] as const,
+  },
+  postalCode: {
+    all: ['postalCode'] as const,
+    lookup: (digits: string) =>
+      [...queryKeys.postalCode.all, 'lookup', digits] as const,
+  },
 } as const;

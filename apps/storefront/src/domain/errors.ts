@@ -35,3 +35,7 @@ export function getErrorCode(error: unknown): string | null {
   }
   return candidate.code;
 }
+
+export function isPaymentDeclinedError(error: unknown): boolean {
+  return getErrorCode(error) === 'PAYMENT_DECLINED';
+}
