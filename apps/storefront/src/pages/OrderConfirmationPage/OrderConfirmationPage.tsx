@@ -8,7 +8,10 @@ import { Button } from '@luiquecruz/ui/button';
 import * as Card from '@luiquecruz/ui/card';
 import { Container } from '@luiquecruz/ui/container';
 import { Skeleton } from '@luiquecruz/ui/skeleton';
-import { useOrderConfirmationQuery } from '../../hooks/useCheckout';
+import {
+  useCheckoutServices,
+  useOrderConfirmationQuery,
+} from '../../hooks/useCheckout';
 import { useI18n } from '../../i18n';
 import { formatCep } from '../../utils/checkoutMasks';
 import { formatMoney } from '../../utils/money';
@@ -34,6 +37,7 @@ function getStatusBadgeTone(status: OrderStatus): BadgeTone {
 export function OrderConfirmationPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const { locale, t } = useI18n();
+  const { checkoutRepository } = useCheckoutServices();
   const orderQuery = useOrderConfirmationQuery(orderId);
   const [expiredOrderId, setExpiredOrderId] = useState<string | null>(null);
 
@@ -157,6 +161,10 @@ export function OrderConfirmationPage() {
 
   const statusLabel = t(`confirmation.status.${effectiveStatus}`);
 
+  const isMemoryOnly = Boolean(
+    checkoutRepository.isMemoryOnlyOrder?.(order.orderId),
+  );
+
   return (
     <Container className="py-8 lg:py-10">
       <Helmet>
@@ -168,6 +176,10 @@ export function OrderConfirmationPage() {
         <Alert tone="info" title={t('confirmation.simulationNoticeTitle')}>
           {t('confirmation.simulationNoticeBody')}
         </Alert>
+
+        {isMemoryOnly && (
+          <Alert tone="warning">{t('confirmation.memoryOnlyNotice')}</Alert>
+        )}
 
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-subtle pb-5">
           <div className="flex flex-col gap-1">
@@ -273,19 +285,28 @@ export function OrderConfirmationPage() {
                   {order.payment.hasRemainder
                     ? t('confirmation.cardInstallmentsSummary', {
                         count: order.payment.installments,
-                        first: formatMoney({
-                          amount: order.payment.firstInstallmentCents,
-                          currency: order.currency,
-                        }),
-                        rest: formatMoney({
+                        first: formatMoney(
+                          {
+                            amount: order.payment.firstInstallmentCents,
+                            currency: order.currency,
+                          },
+                          locale,
+                        ),
+                        rest: formatMoney(
+                          {
+                            amount: order.payment.installmentCents,
+                            currency: order.currency,
+                          },
+                          locale,
+                        ),
+                      })
+                    : `${order.payment.installments}x ${formatMoney(
+                        {
                           amount: order.payment.installmentCents,
                           currency: order.currency,
-                        }),
-                      })
-                    : `${order.payment.installments}x ${formatMoney({
-                        amount: order.payment.installmentCents,
-                        currency: order.currency,
-                      })}`}
+                        },
+                        locale,
+                      )}`}
                 </p>
               </div>
             </Card.Body>
@@ -310,11 +331,11 @@ export function OrderConfirmationPage() {
                       {item.name}
                     </p>
                     <p className="m-0 text-xs text-fg-muted">
-                      {item.quantity}x · {formatMoney(item.unitPrice)}
+                      {item.quantity}x · {formatMoney(item.unitPrice, locale)}
                     </p>
                   </div>
                   <span className="shrink-0 font-bold tabular-nums text-fg-heading">
-                    {formatMoney(item.lineTotal)}
+                    {formatMoney(item.lineTotal, locale)}
                   </span>
                 </li>
               ))}
@@ -324,7 +345,7 @@ export function OrderConfirmationPage() {
               <div className="flex items-center justify-between gap-2 text-fg">
                 <dt>{t('checkout.subtotal')}</dt>
                 <dd className="m-0 font-semibold tabular-nums text-fg-heading">
-                  {formatMoney(order.pricing.subtotal)}
+                  {formatMoney(order.pricing.subtotal, locale)}
                 </dd>
               </div>
 
@@ -336,7 +357,7 @@ export function OrderConfirmationPage() {
                     })}
                   </dt>
                   <dd className="m-0 font-bold tabular-nums">
-                    -{formatMoney(order.pricing.discount)}
+                    -{formatMoney(order.pricing.discount, locale)}
                   </dd>
                 </div>
               )}
@@ -351,7 +372,7 @@ export function OrderConfirmationPage() {
                   {order.pricing.shipping.amount === 0 ? (
                     <span className="text-success">{t('checkout.free')}</span>
                   ) : (
-                    formatMoney(order.pricing.shipping)
+                    formatMoney(order.pricing.shipping, locale)
                   )}
                 </dd>
               </div>
@@ -360,7 +381,7 @@ export function OrderConfirmationPage() {
                 <div className="flex items-center justify-between gap-2 text-fg">
                   <dt>{t('checkout.installmentInterest')}</dt>
                   <dd className="m-0 font-semibold tabular-nums text-fg-heading">
-                    +{formatMoney(order.pricing.installmentInterest)}
+                    +{formatMoney(order.pricing.installmentInterest, locale)}
                   </dd>
                 </div>
               )}
@@ -368,7 +389,7 @@ export function OrderConfirmationPage() {
               <div className="mt-1 flex items-center justify-between gap-2 border-t border-border-subtle pt-3 text-base font-extrabold text-fg-heading">
                 <dt>{t('checkout.total')}</dt>
                 <dd className="m-0 tabular-nums">
-                  {formatMoney(order.pricing.total)}
+                  {formatMoney(order.pricing.total, locale)}
                 </dd>
               </div>
             </dl>

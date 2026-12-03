@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PIX_EXPIRATION_MS,
   type CreateOrderRequestInput,
@@ -7,6 +7,8 @@ import { FIXTURE_PRODUCTS_DETAIL } from '../../test/fixtures/catalogFixture';
 import { ApiError, ContractViolationError } from '../http/errors';
 import {
   MOCK_ORDERS_STORAGE_KEY,
+  MOCK_ORDER_IDEMPOTENCY_STORAGE_KEY,
+  MOCK_ORDER_SEQUENCE_STORAGE_KEY,
   MockCheckoutRepository,
 } from './MockCheckoutRepository';
 
@@ -76,10 +78,15 @@ describe('MockCheckoutRepository', () => {
     const beforeExpiry = await repo.getOrderById(created.orderId);
     expect(beforeExpiry?.status).toBe('awaiting_payment');
 
-    // Past 1h -> reconciled to cancelled and persisted back to sessionStorage
+    // Past 1h -> reconciled to cancelled and persisted back to sessionStorage immediately
     nowMs += 2000;
     const afterExpiry = await repo.getOrderById(created.orderId);
     expect(afterExpiry?.status).toBe('cancelled');
+
+    const storedAfterRead = JSON.parse(
+      window.sessionStorage.getItem(MOCK_ORDERS_STORAGE_KEY) ?? '{}',
+    ) as Record<string, { status?: string }>;
+    expect(storedAfterRead[created.orderId]?.status).toBe('cancelled');
 
     const freshRepo = new MockCheckoutRepository({ now: () => nowMs });
     const reloaded = await freshRepo.getOrderById(created.orderId);
@@ -318,5 +325,105 @@ describe('MockCheckoutRepository', () => {
         err.status === 400 &&
         err.code === 'BAD_REQUEST',
     );
+  });
+
+  it('rejects currency mismatches against catalog fallback without client FX and persists orderNumber sequence across reloads', async () => {
+    const productA = FIXTURE_PRODUCTS_DETAIL[0];
+    if (!productA) {
+      throw new Error('Missing fixture product');
+    }
+
+    const repoWithCatalog = new MockCheckoutRepository({
+      products: [productA],
+    });
+    await expect(
+      repoWithCatalog.createOrder(
+        buildPixRequest({
+          currency: 'USD',
+          items: [{ productId: productA.id, quantity: 1 }],
+        }),
+        { idempotencyKey: 'idem-currency-mismatch' },
+      ),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof ApiError &&
+        err.status === 400 &&
+        err.code === 'BAD_REQUEST',
+    );
+
+    const first = await repoWithCatalog.createOrder(buildPixRequest(), {
+      idempotencyKey: 'idem-seq-1',
+    });
+    const reloadedRepo = new MockCheckoutRepository({ products: [productA] });
+    const second = await reloadedRepo.createOrder(buildPixRequest(), {
+      idempotencyKey: 'idem-seq-2',
+    });
+
+    expect(first.orderNumber).not.toBe(second.orderNumber);
+    expect(second.orderNumber.endsWith('-0002')).toBe(true);
+    expect(
+      window.sessionStorage.getItem(MOCK_ORDER_SEQUENCE_STORAGE_KEY),
+    ).toBe('2');
+  });
+
+  it('tracks memory-only orders and skips sessionStorage idempotency writes when sessionStorage.setItem fails', async () => {
+    const repo = new MockCheckoutRepository();
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      });
+
+    try {
+      const order = await repo.createOrder(buildPixRequest(), {
+        idempotencyKey: 'idem-memory-only',
+      });
+
+      expect(repo.isMemoryOnlyOrder(order.orderId)).toBe(true);
+      expect(
+        window.sessionStorage.getItem(MOCK_ORDER_IDEMPOTENCY_STORAGE_KEY),
+      ).toBeNull();
+      expect(await repo.getOrderById(order.orderId)).toEqual(order);
+    } finally {
+      setItemSpy.mockRestore();
+    }
+  });
+
+  it('recovers orderNumber sequence from persisted orders even when sequence key persistence fails', async () => {
+    const repo1 = new MockCheckoutRepository();
+    const originalSetItem = Storage.prototype.setItem;
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(function (
+        this: Storage,
+        key: string,
+        value: string,
+      ) {
+        if (key === MOCK_ORDER_SEQUENCE_STORAGE_KEY) {
+          throw new DOMException('Blocked', 'QuotaExceededError');
+        }
+        originalSetItem.call(this, key, value);
+      });
+
+    let firstOrderNumber = '';
+    try {
+      const first = await repo1.createOrder(buildPixRequest(), {
+        idempotencyKey: 'idem-seq-fail-1',
+      });
+      firstOrderNumber = first.orderNumber;
+      expect(firstOrderNumber.endsWith('-0001')).toBe(true);
+      expect(
+        window.sessionStorage.getItem(MOCK_ORDER_SEQUENCE_STORAGE_KEY),
+      ).toBeNull();
+    } finally {
+      setItemSpy.mockRestore();
+    }
+
+    const repo2 = new MockCheckoutRepository();
+    const second = await repo2.createOrder(buildPixRequest(), {
+      idempotencyKey: 'idem-seq-fail-2',
+    });
+    expect(second.orderNumber).not.toBe(firstOrderNumber);
+    expect(second.orderNumber.endsWith('-0002')).toBe(true);
   });
 });

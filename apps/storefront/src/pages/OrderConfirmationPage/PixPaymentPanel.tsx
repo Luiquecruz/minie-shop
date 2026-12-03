@@ -61,8 +61,11 @@ export function PixPaymentPanel({
 }: PixPaymentPanelProps) {
   const { locale, t } = useI18n();
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>(
+    'idle',
+  );
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pixInputRef = useRef<HTMLInputElement | null>(null);
   const expiredNotifiedRef = useRef(false);
 
   const expiresAtMs = Date.parse(payment.expiresAt);
@@ -117,6 +120,7 @@ export function PixPaymentPanel({
   }, [locale, expiresAtMs, payment.expiresAt]);
 
   const handleCopyPix = async (): Promise<void> => {
+    let didCopy = false;
     try {
       if (
         typeof navigator !== 'undefined' &&
@@ -124,19 +128,29 @@ export function PixPaymentPanel({
         typeof navigator.clipboard.writeText === 'function'
       ) {
         await navigator.clipboard.writeText(payment.pixCode);
+        didCopy = true;
       }
     } catch {
-      // Non-blocking fallback when clipboard permission is unavailable.
+      didCopy = false;
     }
 
-    setCopied(true);
     if (copyTimerRef.current !== null) {
       clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = setTimeout(() => {
-      setCopied(false);
       copyTimerRef.current = null;
-    }, 3000);
+    }
+
+    if (didCopy) {
+      setCopyStatus('copied');
+      copyTimerRef.current = setTimeout(() => {
+        setCopyStatus('idle');
+        copyTimerRef.current = null;
+      }, 3000);
+      return;
+    }
+
+    setCopyStatus('manual');
+    pixInputRef.current?.focus();
+    pixInputRef.current?.select();
   };
 
   if (orderStatus === 'confirmed') {
@@ -151,7 +165,7 @@ export function PixPaymentPanel({
               {t('confirmation.pixHeading')}
             </h2>
             <span className="text-sm font-bold tabular-nums text-success">
-              {formatMoney({ amount: totalCents, currency })}
+              {formatMoney({ amount: totalCents, currency }, locale)}
             </span>
           </Card.Header>
           <Card.Body>
@@ -197,7 +211,7 @@ export function PixPaymentPanel({
           {t('confirmation.pixHeading')}
         </h2>
         <span className="text-sm font-bold tabular-nums text-brand">
-          {formatMoney({ amount: totalCents, currency })}
+          {formatMoney({ amount: totalCents, currency }, locale)}
         </span>
       </Card.Header>
 
@@ -240,6 +254,7 @@ export function PixPaymentPanel({
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
+              ref={pixInputRef}
               readOnly
               aria-label={t('confirmation.pixHeading')}
               value={payment.pixCode}
@@ -258,8 +273,20 @@ export function PixPaymentPanel({
             </Button>
           </div>
 
-          <div role="status" aria-live="polite" className="min-h-5 text-xs font-semibold text-success">
-            {copied ? t('confirmation.pixCopied') : ''}
+          <div
+            role="status"
+            aria-live="polite"
+            className={
+              copyStatus === 'manual'
+                ? 'min-h-5 text-xs font-medium text-fg-muted'
+                : 'min-h-5 text-xs font-semibold text-success'
+            }
+          >
+            {copyStatus === 'copied'
+              ? t('confirmation.pixCopied')
+              : copyStatus === 'manual'
+                ? t('confirmation.pixCopyManualFallback')
+                : ''}
           </div>
         </div>
       </Card.Body>

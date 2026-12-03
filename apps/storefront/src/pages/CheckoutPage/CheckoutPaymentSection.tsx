@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   detectCardBrand,
   type InstallmentOption,
@@ -86,6 +87,15 @@ export function CheckoutPaymentSection({
 }: CheckoutPaymentSectionProps) {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
+  const declineAlertRef = useRef<HTMLDivElement | null>(null);
+  const prevPaymentDeclinedRef = useRef(false);
+
+  useEffect(() => {
+    if (isPaymentDeclined && !prevPaymentDeclinedRef.current) {
+      declineAlertRef.current?.focus();
+    }
+    prevPaymentDeclinedRef.current = isPaymentDeclined;
+  }, [isPaymentDeclined]);
 
   const detectedBrand = detectCardBrand(cardDraft.cardNumber);
   const isAmex = detectedBrand === 'amex';
@@ -297,7 +307,9 @@ export function CheckoutPaymentSection({
                 id="checkout-installments"
                 label={t('checkout.installmentsLabel')}
                 description={
-                  selectedInstallment && selectedInstallment.hasRemainder
+                  !hasCurrencyMismatch &&
+                  selectedInstallment &&
+                  selectedInstallment.hasRemainder
                     ? t('checkout.installmentFirstNote', {
                         first: formatPrice(
                           selectedInstallment.firstInstallmentCents,
@@ -328,17 +340,21 @@ export function CheckoutPaymentSection({
                   >
                     {installmentSchedule.map((option) => (
                       <option key={option.count} value={String(option.count)}>
-                        {option.interestRatePercent === 0
-                          ? t('checkout.installmentInterestFree', {
-                              count: option.count,
-                              amount: formatPrice(option.installmentCents),
-                            })
-                          : t('checkout.installmentWithInterest', {
-                              count: option.count,
-                              amount: formatPrice(option.installmentCents),
-                              rate: option.interestRatePercent,
-                              total: formatPrice(option.totalCents),
-                            })}
+                        {hasCurrencyMismatch
+                          ? option.interestRatePercent === 0
+                            ? `${option.count}x`
+                            : `${option.count}x (+${option.interestRatePercent}%)`
+                          : option.interestRatePercent === 0
+                            ? t('checkout.installmentInterestFree', {
+                                count: option.count,
+                                amount: formatPrice(option.installmentCents),
+                              })
+                            : t('checkout.installmentWithInterest', {
+                                count: option.count,
+                                amount: formatPrice(option.installmentCents),
+                                rate: option.interestRatePercent,
+                                total: formatPrice(option.totalCents),
+                              })}
                       </option>
                     ))}
                   </Select>
@@ -349,26 +365,32 @@ export function CheckoutPaymentSection({
         )}
 
         {isPaymentDeclined && (
-          <Alert
-            tone="danger"
-            role="alert"
-            title={t('checkout.declineTitle')}
-            action={
-              supportsPix ? (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="md"
-                  onClick={onSwitchToPix}
-                  className="min-h-11"
-                >
-                  {t('checkout.switchToPix')}
-                </Button>
-              ) : undefined
-            }
+          <div
+            ref={declineAlertRef}
+            tabIndex={-1}
+            className="focus:outline-none"
           >
-            {t('checkout.declineBody')}
-          </Alert>
+            <Alert
+              tone="danger"
+              role="alert"
+              title={t('checkout.declineTitle')}
+              action={
+                supportsPix ? (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={onSwitchToPix}
+                    className="min-h-11"
+                  >
+                    {t('checkout.switchToPix')}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {t('checkout.declineBody')}
+            </Alert>
+          </div>
         )}
 
         {submitErrorMessage && !isPaymentDeclined && (
@@ -409,9 +431,11 @@ export function CheckoutPaymentSection({
           disabled={isSubmitDisabled}
           className="min-h-12"
         >
-          {t('checkout.submitOrder', {
-            total: formatPrice(grandTotalCents),
-          })}
+          {hasCurrencyMismatch
+            ? t('checkout.submitOrderPending')
+            : t('checkout.submitOrder', {
+                total: formatPrice(grandTotalCents),
+              })}
         </Button>
       </Card.Body>
       </Card.Root>

@@ -23,6 +23,8 @@ import { ApiError, ContractViolationError } from '../http/errors';
 export const MOCK_ORDERS_STORAGE_KEY = 'minieshop:mock-orders';
 export const MOCK_ORDER_IDEMPOTENCY_STORAGE_KEY =
   'minieshop:mock-order-idempotency';
+export const MOCK_ORDER_SEQUENCE_STORAGE_KEY =
+  'minieshop:mock-order-sequence';
 
 export interface MockCheckoutRepositoryOptions {
   delayMs?: number;
@@ -202,6 +204,7 @@ export class MockCheckoutRepository implements CheckoutRepository {
   private readonly storage: Storage | null;
   private readonly productsById: Map<string, ProductDetailDTO>;
   private readonly memoryOrders = new Map<string, OrderConfirmationDTO>();
+  private readonly memoryOnlyOrderIds = new Set<string>();
   private readonly memoryIdempotency = new Map<string, string>();
   private sequenceCounter = 0;
 
@@ -235,18 +238,82 @@ export class MockCheckoutRepository implements CheckoutRepository {
     }
   }
 
-  private writeOrderRecord(order: OrderConfirmationDTO): void {
+  private writeOrderRecord(order: OrderConfirmationDTO): boolean {
     this.memoryOrders.set(order.orderId, order);
     if (!this.storage) {
-      return;
+      return false;
     }
     try {
       const current = this.readOrdersMap();
       current[order.orderId] = order;
       this.storage.setItem(MOCK_ORDERS_STORAGE_KEY, JSON.stringify(current));
+      return true;
     } catch {
-      // Ignore storage quota/security errors; in-memory map preserves session access.
+      return false;
     }
+  }
+
+  private extractMaxOrderSequence(dateStamp: string): number {
+    const prefix = `MS-${dateStamp}-`;
+    let maxSeq = 0;
+    const inspectOrder = (rawOrder: unknown): void => {
+      if (
+        typeof rawOrder !== 'object' ||
+        rawOrder === null ||
+        Array.isArray(rawOrder)
+      ) {
+        return;
+      }
+      const orderNumber = (rawOrder as { orderNumber?: unknown }).orderNumber;
+      if (typeof orderNumber !== 'string' || !orderNumber.startsWith(prefix)) {
+        return;
+      }
+      const seqPart = Number(orderNumber.slice(prefix.length));
+      if (Number.isInteger(seqPart) && seqPart > maxSeq) {
+        maxSeq = seqPart;
+      }
+    };
+
+    for (const order of Object.values(this.readOrdersMap())) {
+      inspectOrder(order);
+    }
+    for (const order of this.memoryOrders.values()) {
+      inspectOrder(order);
+    }
+    return maxSeq;
+  }
+
+  private nextOrderSequence(dateStamp: string): number {
+    let persistedSeq = 0;
+    if (this.storage) {
+      try {
+        const rawSeq = this.storage.getItem(MOCK_ORDER_SEQUENCE_STORAGE_KEY);
+        const parsedSeq = rawSeq ? Number(rawSeq) : 0;
+        if (Number.isInteger(parsedSeq) && parsedSeq > 0) {
+          persistedSeq = parsedSeq;
+        }
+      } catch {
+        persistedSeq = 0;
+      }
+    }
+
+    const maxPersistedOrderSequence = this.extractMaxOrderSequence(dateStamp);
+    const nextSeq =
+      Math.max(this.sequenceCounter, persistedSeq, maxPersistedOrderSequence) +
+      1;
+    this.sequenceCounter = nextSeq;
+    if (this.storage) {
+      try {
+        this.storage.setItem(MOCK_ORDER_SEQUENCE_STORAGE_KEY, String(nextSeq));
+      } catch {
+        // Ignore storage write errors gracefully; in-memory sequence advances cleanly.
+      }
+    }
+    return nextSeq;
+  }
+
+  isMemoryOnlyOrder(orderId: string): boolean {
+    return this.memoryOnlyOrderIds.has(orderId);
   }
 
   private readIdempotencyOrderId(idempotencyKey: string): string | null {
@@ -365,6 +432,14 @@ export class MockCheckoutRepository implements CheckoutRepository {
       }
 
       const product = this.productsById.get(reqItem.productId.toLowerCase());
+      if (product && product.price.currency !== request.currency) {
+        throw new ApiError({
+          status: 400,
+          code: 'BAD_REQUEST',
+          message: `Quoted cart snapshot is required for product ${reqItem.productId} in ${request.currency}.`,
+          requestId: `req-${generateUuid().slice(0, 8)}`,
+        });
+      }
       const unitAmount = product ? product.price.amount : 10_000;
       return {
         productId: reqItem.productId,
@@ -469,16 +544,16 @@ export class MockCheckoutRepository implements CheckoutRepository {
       });
     }
 
-    const nowMs = this.now();
-    this.sequenceCounter += 1;
-    const orderId = generateUuid();
-    const dateStamp = new Date(nowMs).toISOString().slice(0, 10).replace(/-/g, '');
-    const orderNumber = `MS-${dateStamp}-${String(this.sequenceCounter).padStart(4, '0')}`;
-
     const { items, baseTotalCents, pricingBase } = this.buildLineItemsAndPricing(
       request,
       options,
     );
+
+    const nowMs = this.now();
+    const dateStamp = new Date(nowMs).toISOString().slice(0, 10).replace(/-/g, '');
+    const orderSequence = this.nextOrderSequence(dateStamp);
+    const orderId = generateUuid();
+    const orderNumber = `MS-${dateStamp}-${String(orderSequence).padStart(4, '0')}`;
 
     let interestCents = 0;
     let totalCents = baseTotalCents;
@@ -573,8 +648,13 @@ export class MockCheckoutRepository implements CheckoutRepository {
       );
     }
 
-    this.writeOrderRecord(parsed.data);
-    this.writeIdempotencyOrderId(options.idempotencyKey, parsed.data.orderId);
+    const persistedToStorage = this.writeOrderRecord(parsed.data);
+    if (persistedToStorage) {
+      this.writeIdempotencyOrderId(options.idempotencyKey, parsed.data.orderId);
+    } else {
+      this.memoryOnlyOrderIds.add(parsed.data.orderId);
+      this.memoryIdempotency.set(options.idempotencyKey, parsed.data.orderId);
+    }
     return parsed.data;
   }
 

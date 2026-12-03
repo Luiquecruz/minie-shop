@@ -325,6 +325,13 @@ describe('@minieshop/contracts boundary and schema guarantees', () => {
     assert.equal(threeX.installmentCents, 3333);
     assert.equal(threeX.hasRemainder, true);
     assert.equal(threeX.totalCents, 10000);
+
+    // 6x tier = 150 bps (1.5%) computed cleanly via integer basis points
+    const sixX = hundredReais[5];
+    assert.ok(sixX);
+    assert.equal(sixX.interestRatePercent, 1.5);
+    assert.equal(sixX.interestCents, 150);
+    assert.equal(sixX.totalCents, 10150);
   });
 
   it('validates checkoutFormSchema normalization, card expiry, Amex 4-digit vs 3-digit CVV, and stable error codes', () => {
@@ -519,5 +526,81 @@ describe('@minieshop/contracts boundary and schema guarantees', () => {
       uf: 'SP',
     });
     assert.deepEqual(clientViaCepResponseSchema.parse({ erro: 'true' }), { erro: 'true' });
+
+    // Oversized fields emit valid CheckoutErrorCode messages instead of default Zod limits
+    const oversizedResult = checkoutFormSchema.safeParse({
+      customer: {
+        fullName: 'A'.repeat(121),
+        email: `${'a'.repeat(250)}@example.com`,
+        phone: '11999998888',
+        document: { type: 'CPF', value: '52998224725' },
+      },
+      address: {
+        postalCode: '01001000',
+        street: 'S'.repeat(161),
+        number: '1'.repeat(31),
+        complement: 'C'.repeat(121),
+        neighborhood: 'N'.repeat(121),
+        city: 'C'.repeat(121),
+        state: 'SP',
+      },
+      payment: {
+        method: 'credit_card',
+        cardNumber: '4111 1111 1111 1111',
+        cardholderName: 'H'.repeat(121),
+        expiry: `12/${futureYear}`,
+        cvv: '123',
+        installments: 1,
+      },
+    });
+    assert.equal(oversizedResult.success, false);
+    if (!oversizedResult.success) {
+      const messagesByPath = new Map(
+        oversizedResult.error.issues.map((issue) => [issue.path.join('.'), issue.message]),
+      );
+      assert.equal(messagesByPath.get('customer.fullName'), 'checkout.error.fullNameTooLong');
+      assert.equal(messagesByPath.get('customer.email'), 'checkout.error.invalidEmail');
+      assert.equal(messagesByPath.get('address.street'), 'checkout.error.streetTooLong');
+      assert.equal(messagesByPath.get('address.number'), 'checkout.error.numberTooLong');
+      assert.equal(messagesByPath.get('address.complement'), 'checkout.error.complementTooLong');
+      assert.equal(
+        messagesByPath.get('address.neighborhood'),
+        'checkout.error.neighborhoodTooLong',
+      );
+      assert.equal(messagesByPath.get('address.city'), 'checkout.error.cityTooLong');
+      assert.equal(
+        messagesByPath.get('payment.cardholderName'),
+        'checkout.error.cardholderTooLong',
+      );
+    }
+
+    const nonStringComplement = checkoutFormSchema.safeParse({
+      ...validBaseInput,
+      address: {
+        ...validBaseInput.address,
+        complement: 12345 as unknown as string,
+      },
+    });
+    assert.equal(nonStringComplement.success, false);
+    if (!nonStringComplement.success) {
+      assert.equal(
+        nonStringComplement.error.issues[0]?.message,
+        'checkout.error.invalidComplement',
+      );
+    }
+    assert.equal(
+      checkoutFormSchema.safeParse({
+        ...validBaseInput,
+        address: { ...validBaseInput.address, complement: null },
+      }).success,
+      true,
+    );
+    assert.equal(
+      checkoutFormSchema.safeParse({
+        ...validBaseInput,
+        address: { ...validBaseInput.address, complement: undefined },
+      }).success,
+      true,
+    );
   });
 });

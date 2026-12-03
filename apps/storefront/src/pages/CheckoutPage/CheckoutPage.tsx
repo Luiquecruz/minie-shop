@@ -252,6 +252,13 @@ export function CheckoutPage() {
 
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
   const isSubmittingFlowRef = useRef(false);
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const errorSummaryRef = useRef<HTMLDivElement | null>(null);
   const fieldRefs = useRef<
     Partial<Record<string, HTMLInputElement | HTMLSelectElement | null>>
@@ -819,7 +826,9 @@ export function CheckoutPage() {
         }
       }
 
-      navigate(`/checkout/confirmation/${order.orderId}`, { replace: true });
+      if (isMountedRef.current) {
+        navigate(`/checkout/confirmation/${order.orderId}`, { replace: true });
+      }
     } catch (error: unknown) {
       cancelFlight();
       if (isPaymentDeclinedError(error)) {
@@ -827,7 +836,7 @@ export function CheckoutPage() {
         resetIdempotencyKey();
       } else if (error instanceof Error) {
         setSubmitErrorMessage(error.message);
-        if (isNotFoundError(error) || error.name === 'ContractViolationError') {
+        if (isNotFoundError(error)) {
           resetIdempotencyKey();
         }
       } else {
@@ -942,6 +951,7 @@ export function CheckoutPage() {
                 requiredAddressFields={regionCapabilities.requiredAddressFields}
                 isLookingUpPostalCode={postalLookup.isFetching}
                 isTotalsLoading={isTotalsLoading}
+                hasCurrencyMismatch={hasCurrencyMismatch}
                 getError={getError}
                 registerFieldRef={registerFieldRef}
                 onFieldChange={handleAddressChange}

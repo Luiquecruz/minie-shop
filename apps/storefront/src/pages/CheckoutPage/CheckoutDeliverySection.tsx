@@ -35,6 +35,7 @@ export interface CheckoutDeliverySectionProps {
   requiredAddressFields: readonly AddressFieldKey[];
   isLookingUpPostalCode: boolean;
   isTotalsLoading: boolean;
+  hasCurrencyMismatch?: boolean;
   getError: (path: string) => string | undefined;
   registerFieldRef: (
     path: string,
@@ -78,6 +79,7 @@ export function CheckoutDeliverySection({
   requiredAddressFields,
   isLookingUpPostalCode,
   isTotalsLoading,
+  hasCurrencyMismatch = false,
   getError,
   registerFieldRef,
   onFieldChange,
@@ -132,9 +134,17 @@ export function CheckoutDeliverySection({
                   placeholder={t('checkout.postalCodePlaceholder')}
                   value={values.postalCode}
                   endAdornment={
-                    isLookingUpPostalCode ? (
-                      <Spinner size="sm" decorative />
-                    ) : undefined
+                    <span
+                      className={cn(
+                        'inline-flex h-4 w-4 items-center justify-center transition-opacity',
+                        isLookingUpPostalCode ? 'opacity-100' : 'opacity-0',
+                      )}
+                      aria-hidden="true"
+                    >
+                      {isLookingUpPostalCode ? (
+                        <Spinner size="sm" decorative />
+                      ) : null}
+                    </span>
                   }
                   onChange={(e) =>
                     onFieldChange(
@@ -358,12 +368,18 @@ export function CheckoutDeliverySection({
                   <span
                     className={cn(
                       'shrink-0 text-xs font-bold tabular-nums',
-                      isFree ? 'text-success' : 'text-fg-heading',
+                      !isTotalsLoading && !hasCurrencyMismatch && isFree
+                        ? 'text-success'
+                        : 'text-fg-heading',
                     )}
                   >
-                    {isFree
-                      ? t('checkout.free')
-                      : formatPrice(option.basePriceCents)}
+                    {isTotalsLoading
+                      ? '...'
+                      : hasCurrencyMismatch
+                        ? '—'
+                        : isFree
+                          ? t('checkout.free')
+                          : formatPrice(option.basePriceCents)}
                   </span>
                 </label>
               );

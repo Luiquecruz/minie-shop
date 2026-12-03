@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
@@ -275,7 +276,12 @@ describe('CheckoutPage (Slice 3)', () => {
 
     const { unmount } = renderCheckout({ postalCodeLookup: slowLookup });
 
-    await user.type(screen.getByLabelText(/Postal code/i), '01001000');
+    const postalInputBefore = screen.getByLabelText(/Postal code/i);
+    await user.type(postalInputBefore, '01001000');
+
+    // Keep endAdornment wrapper mounted so <input> node and focus never interrupt during lookup
+    expect(screen.getByLabelText(/Postal code/i)).toBe(postalInputBefore);
+    expect(document.activeElement).toBe(postalInputBefore);
 
     // While lookup is in flight, shopper manually enters Street
     const streetInput = screen.getByLabelText(/Street/i);
@@ -294,6 +300,7 @@ describe('CheckoutPage (Slice 3)', () => {
     await waitFor(() => {
       expect(screen.getByLabelText(/City/i)).toHaveValue('Sao Paulo');
     });
+    expect(screen.getByLabelText(/Postal code/i)).toBe(postalInputBefore);
     // Shopper-edited street must NOT be overwritten, while unedited fields populate
     expect(streetInput).toHaveValue('Av. Paulista');
     expect(screen.getByLabelText(/Neighborhood/i)).toHaveValue('Se');
@@ -304,12 +311,32 @@ describe('CheckoutPage (Slice 3)', () => {
 
     unmount();
 
-    // Failing lookup falls back silently with no blocking error alert
+    // Failing lookup resolves cleanly and falls back silently with no blocking error alert
+    let resolveFailLookup: (value: PostalCodeAddress | null) => void = () => {};
     const failingLookup: PostalCodeLookupPort = {
-      lookup: vi.fn().mockResolvedValue(null),
+      lookup: vi.fn(
+        () =>
+          new Promise<PostalCodeAddress | null>((resolve) => {
+            resolveFailLookup = resolve;
+          }),
+      ),
     };
     const { container } = renderCheckout({ postalCodeLookup: failingLookup });
     await user.type(screen.getByLabelText(/Postal code/i), '99999999');
+    await waitFor(() => {
+      expect(failingLookup.lookup).toHaveBeenCalledWith(
+        '99999999',
+        expect.anything(),
+      );
+    });
+    await act(async () => {
+      resolveFailLookup(null);
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Looking up postal code/i),
+      ).not.toBeInTheDocument();
+    });
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -571,18 +598,25 @@ describe('CheckoutPage (Slice 3)', () => {
     ).toBeEnabled();
   });
 
-  it('navigates cleanly to confirmation even if post-order cart reconciliation throws', async () => {
+  it('keeps navigation non-blocking when Web Locks rejects once and finishes queued cart cleanup', async () => {
     const user = userEvent.setup();
     const originalLocks = navigator.locks;
+    const lockRequest = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Transient lock backend error'))
+      .mockImplementation(
+        async (_name: string, _optsOrCb: unknown, maybeCb?: () => Promise<void>) => {
+          const cb = typeof _optsOrCb === 'function' ? _optsOrCb : maybeCb;
+          return cb?.();
+        },
+      );
     Object.defineProperty(navigator, 'locks', {
-      value: {
-        request: vi.fn().mockRejectedValue(new Error('Lock backend error')),
-      },
+      value: { request: lockRequest },
       configurable: true,
     });
 
     try {
-      renderCheckout();
+      const { store } = renderCheckout();
       await fillValidCustomerAndAddress(user);
       await user.click(screen.getByRole('button', { name: /Place order/i }));
 
@@ -590,6 +624,9 @@ describe('CheckoutPage (Slice 3)', () => {
         expect(screen.getByTestId('confirmation-route')).toBeInTheDocument();
       });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(store.getState().cart.items).toEqual([]);
+      });
     } finally {
       Object.defineProperty(navigator, 'locks', {
         value: originalLocks,
@@ -617,9 +654,11 @@ describe('CheckoutPage (Slice 3)', () => {
 
     await user.click(screen.getByRole('button', { name: /Place order/i }));
 
-    expect(
-      await screen.findByText(/Card payment was declined/i),
-    ).toBeInTheDocument();
+    const declineAlert = await screen.findByRole('alert');
+    expect(declineAlert).toHaveTextContent(/Card payment was declined/i);
+    const declineFocusContainer = declineAlert.closest('[tabindex="-1"]');
+    expect(declineFocusContainer).not.toBeNull();
+    expect(declineFocusContainer).toHaveFocus();
     expect(
       screen.queryByRole('button', { name: /Switch to Pix/i }),
     ).not.toBeInTheDocument();
@@ -652,14 +691,15 @@ describe('CheckoutPage (Slice 3)', () => {
     unmountNoPay();
 
     // Stale CEP mismatch (returned postalCode differs from current input) never overwrites fields
+    let resolveMismatchedLookup: (value: PostalCodeAddress | null) => void =
+      () => {};
     const mismatchedCepLookup: PostalCodeLookupPort = {
-      lookup: vi.fn().mockResolvedValue({
-        postalCode: '99999999',
-        street: 'Stale Street',
-        neighborhood: 'Stale Neighborhood',
-        city: 'Stale City',
-        state: 'RJ',
-      }),
+      lookup: vi.fn(
+        () =>
+          new Promise<PostalCodeAddress | null>((resolve) => {
+            resolveMismatchedLookup = resolve;
+          }),
+      ),
     };
     renderCheckout({ postalCodeLookup: mismatchedCepLookup });
     await user.type(screen.getByLabelText(/Postal code/i), '01001000');
@@ -668,6 +708,20 @@ describe('CheckoutPage (Slice 3)', () => {
         '01001000',
         expect.anything(),
       );
+    });
+    await act(async () => {
+      resolveMismatchedLookup({
+        postalCode: '99999999',
+        street: 'Stale Street',
+        neighborhood: 'Stale Neighborhood',
+        city: 'Stale City',
+        state: 'RJ',
+      });
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Looking up postal code/i),
+      ).not.toBeInTheDocument();
     });
     expect(screen.getByLabelText(/Street/i)).toHaveValue('');
     expect(screen.getByLabelText(/City/i)).toHaveValue('');
@@ -745,5 +799,146 @@ describe('CheckoutPage (Slice 3)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('confirmation-route')).toBeInTheDocument();
     });
+  });
+
+  it('hides stale-currency prices across delivery, summary, and installments during currency mismatch and restores on quote arrival', async () => {
+    const user = userEvent.setup();
+    const productRepo = new MockProductRepository();
+    const originalQuote = productRepo.quotePricing.bind(productRepo);
+
+    let resolveUsdQuote: (() => void) | null = null;
+    vi.spyOn(productRepo, 'quotePricing').mockImplementation((req, signal) => {
+      if (req.currency === 'USD') {
+        return new Promise((resolve, reject) => {
+          resolveUsdQuote = () => {
+            void originalQuote(req, signal).then(resolve, reject);
+          };
+        });
+      }
+      return originalQuote(req, signal);
+    });
+
+    const { store } = renderCheckout({ productRepository: productRepo });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Place order/i })).toBeEnabled();
+    });
+
+    await user.click(screen.getByLabelText(/Credit Card/i));
+    await act(async () => {
+      store.dispatch(setCurrency('USD'));
+    });
+
+    await waitFor(() => {
+      expect(resolveUsdQuote).not.toBeNull();
+    });
+
+    // While USD quote is loading / mismatched, no stale R$ figures render inside checkout main landmark
+    expect(
+      within(screen.getByRole('main')).queryByText(/R\$\s*\d/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Place order$/i }),
+    ).toBeDisabled();
+
+    await act(async () => {
+      resolveUsdQuote?.();
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /Place order · \$/i }),
+      ).toBeEnabled();
+    });
+  });
+
+  it('preserves cart and idempotencyKey on ContractViolationError and prevents route hijack if unmounted during reconciliation', async () => {
+    const user = userEvent.setup();
+    const capturedKeys: string[] = [];
+    const driftedRepo: CheckoutRepository = {
+      createOrder: vi.fn((_req, opts) => {
+        capturedKeys.push(opts.idempotencyKey);
+        return Promise.resolve({ invalidOrderPayload: true } as unknown as OrderConfirmationDTO);
+      }),
+      getOrderById: vi.fn().mockResolvedValue(null),
+    };
+
+    const { store, unmount } = renderCheckout({ checkoutRepository: driftedRepo });
+    await fillValidCustomerAndAddress(user);
+
+    await user.click(screen.getByRole('button', { name: /Place order/i }));
+    await waitFor(() => {
+      expect(capturedKeys).toHaveLength(1);
+    });
+    // ContractViolationError must surface before reconciliation (cart untouched) and keep idempotencyKey
+    expect(store.getState().cart.items).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: /Place order/i }));
+    await waitFor(() => {
+      expect(capturedKeys).toHaveLength(2);
+    });
+    expect(capturedKeys[1]).toBe(capturedKeys[0]);
+    unmount();
+
+    // Unmounting CheckoutPage while reconcileAfterSuccess awaits a lock must finish reconciliation
+    // without hijacking the user's new route via navigate(...)
+    const originalLocks = navigator.locks;
+    let holdNextLock = false;
+    let lockEntered = false;
+    let releaseLock: () => void = () => {};
+    Object.defineProperty(navigator, 'locks', {
+      value: {
+        request: vi.fn(
+          async (_name: string, _optsOrCb: unknown, maybeCb?: () => Promise<void>) => {
+            const cb = typeof _optsOrCb === 'function' ? _optsOrCb : maybeCb;
+            if (holdNextLock) {
+              await new Promise<void>((resolve) => {
+                releaseLock = resolve;
+                lockEntered = true;
+              });
+            }
+            return cb?.();
+          },
+        ),
+      },
+      configurable: true,
+    });
+
+    try {
+      const { store: store2 } = renderCheckout();
+      await fillValidCustomerAndAddress(user);
+      holdNextLock = true;
+      await user.click(screen.getByRole('button', { name: /Place order/i }));
+
+      await waitFor(() => {
+        expect(lockEntered).toBe(true);
+      });
+
+      // Shopper navigates to /cart via Edit cart link before reconciliation lock finishes
+      const editCartLinks = screen.getAllByRole('link', { name: /Edit cart/i });
+      const editCartLink = editCartLinks[0];
+      if (!editCartLink) {
+        throw new Error('Missing Edit cart link');
+      }
+      await user.click(editCartLink);
+      expect(await screen.findByText('Cart Route')).toBeInTheDocument();
+
+      await act(async () => {
+        holdNextLock = false;
+        releaseLock();
+      });
+
+      await waitFor(() => {
+        expect(store2.getState().cart.items).toEqual([]);
+      });
+      // Still on /cart (not hijacked to confirmation)
+      expect(screen.getByText('Cart Route')).toBeInTheDocument();
+      expect(screen.queryByTestId('confirmation-route')).not.toBeInTheDocument();
+    } finally {
+      holdNextLock = false;
+      releaseLock();
+      Object.defineProperty(navigator, 'locks', {
+        value: originalLocks,
+        configurable: true,
+      });
+    }
   });
 });

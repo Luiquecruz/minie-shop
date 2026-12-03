@@ -233,10 +233,14 @@ export async function withBoundedCartStorageLock(
 ): Promise<{ acquired: boolean }> {
   const abortController = new AbortController();
   let timedOut = false;
+  let started = false;
   let timerId: ReturnType<typeof setTimeout> | null = null;
 
   const timeoutPromise = new Promise<boolean>((resolve) => {
     timerId = setTimeout(() => {
+      if (started) {
+        return;
+      }
       timedOut = true;
       abortController.abort();
       resolve(false);
@@ -253,6 +257,7 @@ export async function withBoundedCartStorageLock(
           if (timedOut) {
             return false;
           }
+          started = true;
           await task();
           return true;
         }, abortController.signal).catch(() => false),

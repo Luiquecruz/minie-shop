@@ -1,12 +1,13 @@
 import { useCallback, useContext, useEffect, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type {
-  CardBrand,
-  CheckoutDocument,
-  CreateOrderRequestInput,
-  DocumentType,
-  OrderConfirmationDTO,
-  PaymentMethod,
+import {
+  clientOrderConfirmationDtoSchema,
+  type CardBrand,
+  type CheckoutDocument,
+  type CreateOrderRequestInput,
+  type DocumentType,
+  type OrderConfirmationDTO,
+  type PaymentMethod,
 } from '@minieshop/contracts/checkout/client';
 import {
   CheckoutServicesContext,
@@ -14,6 +15,7 @@ import {
 } from '../context/checkoutServicesContext';
 import type { CheckoutCartSnapshot } from '../domain/repositories/CheckoutRepository';
 import type { PostalCodeAddress } from '../domain/repositories/PostalCodeLookupPort';
+import { ContractViolationError } from '../infrastructure/http/errors';
 import { FIVE_MINUTES_MS } from '../query/queryClient';
 import { queryKeys } from '../query/queryKeys';
 import {
@@ -24,6 +26,7 @@ import {
   runInsideSynchronousCartCommit,
   tryReadRawCartStorage,
   withBoundedCartStorageLock,
+  withCartStorageLock,
 } from '../store/persistence/cartStorage';
 import type { CartItem } from '../types';
 import type { CartActions } from './useCart';
@@ -254,11 +257,16 @@ export function useCreateOrderMutation(): UseCreateOrderMutationResult {
                 },
         };
 
-        return await checkoutRepository.createOrder(request, {
+        const rawOrder = await checkoutRepository.createOrder(request, {
           idempotencyKey: variables.idempotencyKey,
           signal: controller.signal,
           cartSnapshot: variables.cartSnapshot,
         });
+        const parsedOrder = clientOrderConfirmationDtoSchema.safeParse(rawOrder);
+        if (!parsedOrder.success) {
+          throw new ContractViolationError('POST /orders', parsedOrder.error.issues);
+        }
+        return parsedOrder.data;
       } finally {
         pendingSensitiveRef.current = null;
         if (activeAbortControllerRef.current === controller) {
@@ -394,7 +402,7 @@ export function usePostalCodeLookup(
       }
     },
     enabled: shouldLookup,
-    staleTime: FIVE_MINUTES_MS,
+    staleTime: (queryState) => (queryState.state.data ? FIVE_MINUTES_MS : 0),
     retry: false,
   });
 
@@ -414,10 +422,39 @@ interface FlightItemTracker {
 
 interface FlightTrackerState {
   active: boolean;
+  queuedForReconciliation: boolean;
   hasCartMutatedDuringSubmit: boolean;
   trackers: Map<string, FlightItemTracker>;
   submittedMap: Map<string, number>;
   prevObservedMap: Map<string, number>;
+  cleanupStorageListener: () => void;
+}
+
+function observeFlightItems(
+  flight: FlightTrackerState,
+  nextItems: readonly CartItem[],
+): void {
+  if (!flight.active) {
+    return;
+  }
+
+  const nextMap = buildQtyMap(nextItems);
+  if (!mapsDiffer(flight.prevObservedMap, nextMap)) {
+    return;
+  }
+
+  flight.hasCartMutatedDuringSubmit = true;
+  for (const [productId, tracker] of flight.trackers.entries()) {
+    const nextQty = nextMap.get(productId) ?? 0;
+    if (nextQty < tracker.prevObservedQty) {
+      tracker.remainingSubmittedQty = Math.max(
+        0,
+        tracker.remainingSubmittedQty - (tracker.prevObservedQty - nextQty),
+      );
+    }
+    tracker.prevObservedQty = nextQty;
+  }
+  flight.prevObservedMap = nextMap;
 }
 
 function buildQtyMap(items: readonly CartItem[]): Map<string, number> {
@@ -467,70 +504,38 @@ export function useMidFlightCartReconciliation(
 
   const flightRef = useRef<FlightTrackerState>({
     active: false,
+    queuedForReconciliation: false,
     hasCartMutatedDuringSubmit: false,
     trackers: new Map(),
     submittedMap: new Map(),
     prevObservedMap: new Map(),
+    cleanupStorageListener: () => {},
   });
-
-  const observeItems = useCallback((nextItems: readonly CartItem[]) => {
-    const flight = flightRef.current;
-    if (!flight.active) {
-      return;
-    }
-
-    const nextMap = buildQtyMap(nextItems);
-    if (!mapsDiffer(flight.prevObservedMap, nextMap)) {
-      return;
-    }
-
-    flight.hasCartMutatedDuringSubmit = true;
-    for (const [productId, tracker] of flight.trackers.entries()) {
-      const nextQty = nextMap.get(productId) ?? 0;
-      if (nextQty < tracker.prevObservedQty) {
-        tracker.remainingSubmittedQty = Math.max(
-          0,
-          tracker.remainingSubmittedQty - (tracker.prevObservedQty - nextQty),
-        );
-      }
-      tracker.prevObservedQty = nextQty;
-    }
-    flight.prevObservedMap = nextMap;
-  }, []);
 
   useEffect(() => {
     currentCartItemsRef.current = cartItems;
-    observeItems(cartItems);
-  }, [cartItems, observeItems]);
+    observeFlightItems(flightRef.current, cartItems);
+  }, [cartItems]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
-      return undefined;
-    }
-    const handleStorage = (event: StorageEvent): void => {
-      if (event.storageArea && event.storageArea !== window.localStorage) {
-        return;
-      }
-      if (event.key !== null && event.key !== CART_ITEMS_STORAGE_KEY) {
-        return;
-      }
-      if (!flightRef.current.active) {
-        return;
-      }
-      if (event.key === null) {
-        observeItems([]);
-        return;
-      }
-      const parsed = parsePersistedCartItemsRaw(event.newValue);
-      observeItems(parsed.items);
-    };
-    window.addEventListener('storage', handleStorage);
     return () => {
-      window.removeEventListener('storage', handleStorage);
+      const currentFlight = flightRef.current;
+      // Preserve a queued reconciliation flight's storage listener until its
+      // locked pass completes; clean up immediately if not queued.
+      if (!currentFlight.queuedForReconciliation) {
+        currentFlight.active = false;
+        currentFlight.cleanupStorageListener();
+      }
     };
-  }, [observeItems]);
+  }, []);
 
   const beginFlight = useCallback((submittedItems: readonly CartItem[]) => {
+    const prevFlight = flightRef.current;
+    if (!prevFlight.queuedForReconciliation) {
+      prevFlight.active = false;
+      prevFlight.cleanupStorageListener();
+    }
+
     const trackers = new Map<string, FlightItemTracker>();
     const submittedMap = new Map<string, number>();
     const prevObservedMap = new Map<string, number>();
@@ -542,17 +547,48 @@ export function useMidFlightCartReconciliation(
       submittedMap.set(item.id, item.quantity);
       prevObservedMap.set(item.id, item.quantity);
     }
-    flightRef.current = {
+
+    const nextFlight: FlightTrackerState = {
       active: true,
+      queuedForReconciliation: false,
       hasCartMutatedDuringSubmit: false,
       trackers,
       submittedMap,
       prevObservedMap,
+      cleanupStorageListener: () => {},
     };
+
+    if (typeof window !== 'undefined') {
+      const handleStorage = (event: StorageEvent): void => {
+        if (event.storageArea && event.storageArea !== window.localStorage) {
+          return;
+        }
+        if (event.key !== null && event.key !== CART_ITEMS_STORAGE_KEY) {
+          return;
+        }
+        if (!nextFlight.active) {
+          return;
+        }
+        if (event.key === null) {
+          observeFlightItems(nextFlight, []);
+          return;
+        }
+        const parsed = parsePersistedCartItemsRaw(event.newValue);
+        observeFlightItems(nextFlight, parsed.items);
+      };
+      window.addEventListener('storage', handleStorage);
+      nextFlight.cleanupStorageListener = () => {
+        window.removeEventListener('storage', handleStorage);
+      };
+    }
+
+    flightRef.current = nextFlight;
   }, []);
 
   const cancelFlight = useCallback(() => {
-    flightRef.current.active = false;
+    const currentFlight = flightRef.current;
+    currentFlight.active = false;
+    currentFlight.cleanupStorageListener();
   }, []);
 
   const reconcileInMemoryFallback = useCallback(
@@ -584,9 +620,10 @@ export function useMidFlightCartReconciliation(
 
   const reconcileAfterSuccess = useCallback(async () => {
     const flight = flightRef.current;
+    flight.queuedForReconciliation = true;
 
-    try {
-      const { acquired } = await withBoundedCartStorageLock(() => {
+    const runLockedPass = (): void => {
+      try {
         let snapshot = readPersistedCartItemsSnapshot();
         const latestRaw = tryReadRawCartStorage();
         if (
@@ -606,16 +643,24 @@ export function useMidFlightCartReconciliation(
 
         const latestItems = snapshot.items;
         const latestQtyMap = buildQtyMap(latestItems);
-        // Guard against delayed or missed cross-tab storage events by checking
-        // whether persisted storage diverged from the submitted cart snapshot.
+        // Guard against delayed or missed cross-tab storage events and detect
+        // remove-and-readd sequences where final quantities equal submitted ones.
         const hasStorageDiverged =
           snapshot.raw !== null && mapsDiffer(flight.submittedMap, latestQtyMap);
+        const hasCrossTabReplacement = Array.from(
+          flight.trackers.entries(),
+        ).some(
+          ([id, tracker]) =>
+            tracker.remainingSubmittedQty < (flight.submittedMap.get(id) ?? 0),
+        );
         const hadAnyMutation =
-          flight.hasCartMutatedDuringSubmit || hasStorageDiverged;
+          flight.hasCartMutatedDuringSubmit ||
+          hasStorageDiverged ||
+          hasCrossTabReplacement;
 
         // Observe the locked snapshot before closing the flight so delayed cross-tab
         // updates (e.g. A: 1 -> local 2 -> cross-tab 1) update `remainingSubmittedQty`.
-        observeItems(latestItems);
+        observeFlightItems(flight, latestItems);
         flight.active = false;
 
         runInsideSynchronousCartCommit(() => {
@@ -703,16 +748,31 @@ export function useMidFlightCartReconciliation(
             });
           }
         });
-      }, lockTimeoutMs);
+      } finally {
+        flight.active = false;
+        flight.cleanupStorageListener();
+      }
+    };
+
+    try {
+      const { acquired } = await withBoundedCartStorageLock(
+        runLockedPass,
+        lockTimeoutMs,
+      );
 
       if (!acquired) {
-        flight.active = false;
-        reconcileInMemoryFallback(flight);
+        // Keep confirmation navigation unblocked while letting the queued lock pass
+        // finish once the shared cart lock is released (no premature unlocked writes).
+        void withCartStorageLock(runLockedPass).catch(() => {
+          flight.active = false;
+          flight.cleanupStorageListener();
+        });
       }
-    } finally {
+    } catch {
       flight.active = false;
+      flight.cleanupStorageListener();
     }
-  }, [cartActions, lockTimeoutMs, observeItems, reconcileInMemoryFallback]);
+  }, [cartActions, lockTimeoutMs, reconcileInMemoryFallback]);
 
   return {
     beginFlight,

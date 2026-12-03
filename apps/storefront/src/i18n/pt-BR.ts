@@ -407,24 +407,39 @@ export const ptBRMessages: Record<MessageKey, string> = {
   'checkout.installmentFirstNote':
     'Primeira parcela de {first} (inclui {diff} centavo(s) de ajuste); demais de {rest}.',
   'checkout.submitOrder': 'Finalizar pedido · {total}',
+  'checkout.submitOrderPending': 'Finalizar pedido',
   'checkout.submittingOrder': 'Processando pedido...',
 
   // Checkout Zod Error Codes
   'checkout.error.fullNameRequired': 'Informe seu nome completo.',
   'checkout.error.fullNameTooShort':
     'O nome completo deve ter pelo menos 2 caracteres.',
+  'checkout.error.fullNameTooLong':
+    'O nome completo deve ter no máximo 120 caracteres.',
   'checkout.error.invalidEmail': 'Informe um endereço de e-mail válido.',
   'checkout.error.invalidPhone':
     'Informe um telefone brasileiro válido com DDD (10 ou 11 dígitos).',
   'checkout.error.invalidCpf': 'Informe um CPF válido com 11 dígitos.',
   'checkout.error.invalidPostalCode': 'Informe um CEP válido com 8 dígitos.',
   'checkout.error.streetRequired': 'Informe o logradouro.',
+  'checkout.error.streetTooLong':
+    'O logradouro deve ter no máximo 160 caracteres.',
   'checkout.error.numberRequired': 'Informe o número.',
+  'checkout.error.numberTooLong':
+    'O número deve ter no máximo 30 caracteres.',
+  'checkout.error.invalidComplement': 'O complemento deve ser um texto válido.',
+  'checkout.error.complementTooLong':
+    'O complemento deve ter no máximo 120 caracteres.',
   'checkout.error.neighborhoodRequired': 'Informe o bairro.',
+  'checkout.error.neighborhoodTooLong':
+    'O bairro deve ter no máximo 120 caracteres.',
   'checkout.error.cityRequired': 'Informe a cidade.',
+  'checkout.error.cityTooLong': 'A cidade deve ter no máximo 120 caracteres.',
   'checkout.error.invalidState': 'Selecione um estado brasileiro válido (UF).',
   'checkout.error.invalidCardNumber': 'Informe um número de cartão válido.',
   'checkout.error.cardholderRequired': 'Informe o nome impresso no cartão.',
+  'checkout.error.cardholderTooLong':
+    'O nome no cartão deve ter no máximo 120 caracteres.',
   'checkout.error.invalidCardExpiry':
     'Informe a validade no formato MM/AA.',
   'checkout.error.cardExpired': 'A data de validade do cartão já expirou.',
@@ -457,6 +472,10 @@ export const ptBRMessages: Record<MessageKey, string> = {
     'Escaneie o QR Code ou copie o código Pix abaixo em até 1 hora para concluir este pagamento simulado.',
   'confirmation.pixCopyCode': 'Copiar código Pix',
   'confirmation.pixCopied': 'Código Pix copiado para a área de transferência.',
+  'confirmation.pixCopyManualFallback':
+    'Cópia automática indisponível. Selecione o código Pix acima para copiá-lo manualmente.',
+  'confirmation.memoryOnlyNotice':
+    'O armazenamento do navegador está restrito; este pedido simulado está mantido apenas na memória desta aba e não sobreviverá a uma recarga completa.',
   'confirmation.pixExpiresAt': 'Expira às {time}',
   'confirmation.pixCountdown': 'Tempo restante: {remaining}',
   'confirmation.pixExpiredTitle': 'Prazo do Pix expirado',

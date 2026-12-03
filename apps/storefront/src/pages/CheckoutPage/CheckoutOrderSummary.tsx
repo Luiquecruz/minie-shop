@@ -85,7 +85,12 @@ export const CheckoutOrderSummary = memo(function CheckoutOrderSummary({
                 {item.name}
               </p>
               <p className="m-0 text-xs text-fg-muted">
-                {item.quantity}x · {formatPrice(item.price.amount)}
+                {item.quantity}x ·{' '}
+                {isTotalsLoading
+                  ? '...'
+                  : hasCurrencyMismatch
+                    ? '—'
+                    : formatPrice(item.price.amount)}
               </p>
             </div>
             <span className="shrink-0 font-semibold tabular-nums text-fg-heading">
@@ -115,11 +120,17 @@ export const CheckoutOrderSummary = memo(function CheckoutOrderSummary({
           </dd>
         </div>
 
-        {appliedCoupon && discountAmount > 0 && (
+        {appliedCoupon && (discountAmount > 0 || isTotalsLoading || hasCurrencyMismatch) && (
           <div className="flex items-center justify-between gap-2 text-success">
             <dt>{t('checkout.discount', { code: appliedCoupon.code })}</dt>
             <dd className="m-0 font-bold tabular-nums">
-              -{formatPrice(discountAmount)}
+              {isTotalsLoading ? (
+                <Skeleton variant="text" className="inline-block h-4 w-16" />
+              ) : hasCurrencyMismatch ? (
+                '—'
+              ) : (
+                `-${formatPrice(discountAmount)}`
+              )}
             </dd>
           </div>
         )}
@@ -139,11 +150,17 @@ export const CheckoutOrderSummary = memo(function CheckoutOrderSummary({
           </dd>
         </div>
 
-        {installmentInterestCents > 0 && (
+        {(installmentInterestCents > 0 || isTotalsLoading || hasCurrencyMismatch) && (
           <div className="flex items-center justify-between gap-2 text-fg">
             <dt>{t('checkout.installmentInterest')}</dt>
             <dd className="m-0 font-semibold tabular-nums text-fg-heading">
-              +{formatPrice(installmentInterestCents)}
+              {isTotalsLoading ? (
+                <Skeleton variant="text" className="inline-block h-4 w-16" />
+              ) : hasCurrencyMismatch ? (
+                '—'
+              ) : (
+                `+${formatPrice(installmentInterestCents)}`
+              )}
             </dd>
           </div>
         )}

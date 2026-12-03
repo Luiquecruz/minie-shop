@@ -51,4 +51,5 @@ export interface CheckoutRepository {
     orderId: string,
     options?: GetOrderByIdOptions,
   ): Promise<OrderConfirmationDTO | null>;
+  isMemoryOnlyOrder?(orderId: string): boolean;
 }

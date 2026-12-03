@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -13,6 +13,7 @@ import { CheckoutServicesProvider } from '../../context/CheckoutServicesProvider
 import type { CheckoutRepository } from '../../domain/repositories/CheckoutRepository';
 import { enMessages } from '../../i18n/en';
 import { ptBRMessages } from '../../i18n/pt-BR';
+import { ContractViolationError } from '../../infrastructure/http/errors';
 import { MockPostalCodeLookupAdapter } from '../../infrastructure/postalCode/MockPostalCodeLookupAdapter';
 import { MockCheckoutRepository } from '../../infrastructure/repositories/MockCheckoutRepository';
 import { createAppStore } from '../../store';
@@ -21,6 +22,7 @@ import {
   readPersistedCartItemsSnapshot,
   saveCartItemsWithLock,
   savePersistedCartItems,
+  withBoundedCartStorageLock,
   withCartStorageLock,
 } from '../../store/persistence/cartStorage';
 import { FIXTURE_PRODUCTS_DETAIL } from '../../test/fixtures/catalogFixture';
@@ -430,8 +432,7 @@ describe('useCheckout hooks, PCI-safe MutationCache, and i18n parity', () => {
     }
 
     const backingRepo = new MockCheckoutRepository({ delayMs: 0 });
-    let resolveCreateOrder: ((order: OrderConfirmationDTO) => void) | null =
-      null;
+    let resolveCreateOrder: (() => void) | null = null;
     const deferredRepo: CheckoutRepository = {
       getOrderById: (id, opts) => backingRepo.getOrderById(id, opts),
       createOrder: (req, opts) =>
@@ -451,29 +452,38 @@ describe('useCheckout hooks, PCI-safe MutationCache, and i18n parity', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>
-        <CheckoutServicesProvider
-          checkoutRepository={deferredRepo}
-          postalCodeLookup={new MockPostalCodeLookupAdapter()}
-          regionCapabilities={BR_CHECKOUT_CAPABILITIES}
-        >
-          {children}
-        </CheckoutServicesProvider>
-      </QueryClientProvider>
-    );
 
     try {
-      const { result: activeHook } = renderHook(
-        () => ({
-          mutation: useCreateOrderMutation(),
-          isSubmitting: useIsCheckoutSubmitting(),
-        }),
-        { wrapper },
-      );
-      const { unmount: unmountIdleHook } = renderHook(
-        () => useCreateOrderMutation(),
-        { wrapper },
+      let submitOrderFn: ReturnType<typeof useCreateOrderMutation>['submitOrder'] | null =
+        null;
+
+      function ActiveSubmitter() {
+        const { submitOrder } = useCreateOrderMutation();
+        const isSubmitting = useIsCheckoutSubmitting();
+        submitOrderFn = submitOrder;
+        return (
+          <div data-testid="submitting-flag">
+            {isSubmitting ? 'submitting' : 'idle'}
+          </div>
+        );
+      }
+
+      function IdleSibling() {
+        useCreateOrderMutation();
+        return <div data-testid="idle-sibling" />;
+      }
+
+      const { rerender } = render(
+        <QueryClientProvider client={queryClient}>
+          <CheckoutServicesProvider
+            checkoutRepository={deferredRepo}
+            postalCodeLookup={new MockPostalCodeLookupAdapter()}
+            regionCapabilities={BR_CHECKOUT_CAPABILITIES}
+          >
+            <ActiveSubmitter />
+            <IdleSibling />
+          </CheckoutServicesProvider>
+        </QueryClientProvider>,
       );
 
       const dirtyVariables = {
@@ -507,7 +517,7 @@ describe('useCheckout hooks, PCI-safe MutationCache, and i18n parity', () => {
 
       let submitPromise: Promise<OrderConfirmationDTO> | undefined;
       act(() => {
-        submitPromise = activeHook.current.mutation.submitOrder(
+        submitPromise = submitOrderFn?.(
           dirtyVariables as never,
           { document: { type: 'CPF', value: '52998224725' } },
         );
@@ -516,18 +526,35 @@ describe('useCheckout hooks, PCI-safe MutationCache, and i18n parity', () => {
       await waitFor(() => {
         expect(resolveCreateOrder).not.toBeNull();
       });
-      expect(activeHook.current.isSubmitting).toBe(true);
+      expect(screen.getByTestId('submitting-flag')).toHaveTextContent(
+        'submitting',
+      );
 
-      // Unmounting a separate idle mutation hook must NOT clear the active submission lock.
-      unmountIdleHook();
-      expect(activeHook.current.isSubmitting).toBe(true);
+      // Unmount only the idle child inside the same shared CheckoutServicesProvider.
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <CheckoutServicesProvider
+            checkoutRepository={deferredRepo}
+            postalCodeLookup={new MockPostalCodeLookupAdapter()}
+            regionCapabilities={BR_CHECKOUT_CAPABILITIES}
+          >
+            <ActiveSubmitter />
+          </CheckoutServicesProvider>
+        </QueryClientProvider>,
+      );
+      expect(screen.queryByTestId('idle-sibling')).not.toBeInTheDocument();
+      expect(screen.getByTestId('submitting-flag')).toHaveTextContent(
+        'submitting',
+      );
 
       await act(async () => {
-        resolveCreateOrder?.({} as OrderConfirmationDTO);
+        resolveCreateOrder?.();
         await submitPromise;
       });
 
-      expect(activeHook.current.isSubmitting).toBe(false);
+      await waitFor(() => {
+        expect(screen.getByTestId('submitting-flag')).toHaveTextContent('idle');
+      });
       const cachedPayload = JSON.stringify(
         queryClient
           .getMutationCache()
@@ -720,11 +747,72 @@ describe('useCheckout hooks, PCI-safe MutationCache, and i18n parity', () => {
     expect(result.current.cart.items[0]?.id).toBe(productA.id);
     expect(result.current.cart.items[0]?.quantity).toBe(1);
 
-    // 2) Hung Web Lock resolves cleanly within bounded timeout without blocking confirmation
+    // 2) Hung Web Lock resolves reconcileAfterSuccess at lockTimeoutMs without premature unlocked writes,
+    // and completes reconciliation cleanly once the external lock is released.
+    const productB = FIXTURE_PRODUCTS_DETAIL[1];
+    if (!productB) {
+      throw new Error('Missing fixture productB');
+    }
+
+    type LockRequestOptions = { signal?: AbortSignal };
+    type LockCallback = () => Promise<void> | void;
     const originalLocks = navigator.locks;
+    const pendingWaiters: Array<{
+      resolve: () => void;
+      reject: (reason?: unknown) => void;
+    }> = [];
+    const abortedRequests: AbortSignal[] = [];
+    let externalHeld = true;
+
+    const releaseAllWaiters = () => {
+      externalHeld = false;
+      while (pendingWaiters.length > 0) {
+        pendingWaiters.shift()?.resolve();
+      }
+    };
+
     Object.defineProperty(navigator, 'locks', {
       value: {
-        request: vi.fn(() => new Promise(() => {})),
+        request: vi.fn(
+          async (
+            _name: string,
+            optionsOrCallback: LockRequestOptions | LockCallback,
+            maybeCallback?: LockCallback,
+          ) => {
+            const options: LockRequestOptions | undefined =
+              typeof optionsOrCallback === 'function'
+                ? undefined
+                : optionsOrCallback;
+            const callback: LockCallback | undefined =
+              typeof optionsOrCallback === 'function'
+                ? optionsOrCallback
+                : maybeCallback;
+
+            if (externalHeld) {
+              await new Promise<void>((resolve, reject) => {
+                const waiter = { resolve, reject };
+                pendingWaiters.push(waiter);
+                const signal = options?.signal;
+                if (signal) {
+                  const onAbort = () => {
+                    abortedRequests.push(signal);
+                    const idx = pendingWaiters.indexOf(waiter);
+                    if (idx >= 0) {
+                      pendingWaiters.splice(idx, 1);
+                    }
+                    reject(new DOMException('Lock request aborted', 'AbortError'));
+                  };
+                  if (signal.aborted) {
+                    onAbort();
+                    return;
+                  }
+                  signal.addEventListener('abort', onAbort, { once: true });
+                }
+              });
+            }
+            return callback?.();
+          },
+        ),
       },
       configurable: true,
     });
@@ -736,13 +824,93 @@ describe('useCheckout hooks, PCI-safe MutationCache, and i18n parity', () => {
       await act(async () => {
         await result.current.reconciliation.reconcileAfterSuccess();
       });
-      expect(result.current.cart.items).toEqual([]);
+
+      // Timed-out bounded lock was aborted independently while the queued lock waiter remains pending
+      expect(abortedRequests).toHaveLength(1);
+      expect(abortedRequests[0]?.aborted).toBe(true);
+      expect(pendingWaiters).toHaveLength(1);
+
+      // Must NOT mutate Redux before acquiring the shared cart lock
+      expect(result.current.cart.items).toHaveLength(1);
+      expect(result.current.cart.items[0]?.id).toBe(productA.id);
+
+      // External tab writes productB and releases the lock
+      savePersistedCartItems([
+        {
+          id: productA.id,
+          slug: productA.slug,
+          categorySlug: productA.category.slug,
+          name: productA.name,
+          price: productA.price,
+          image: productA.images[0] ?? null,
+          inStock: true,
+          stock: 10,
+          quantity: 1,
+        },
+        {
+          id: productB.id,
+          slug: productB.slug,
+          categorySlug: productB.category.slug,
+          name: productB.name,
+          price: productB.price,
+          image: productB.images[0] ?? null,
+          inStock: true,
+          stock: 10,
+          quantity: 2,
+        },
+      ]);
+      releaseAllWaiters();
+
+      await waitFor(() => {
+        expect(result.current.cart.items).toHaveLength(1);
+        expect(result.current.cart.items[0]?.id).toBe(productB.id);
+      });
     } finally {
+      releaseAllWaiters();
       Object.defineProperty(navigator, 'locks', {
         value: originalLocks,
         configurable: true,
       });
     }
+
+    // 3) Cross-tab remove-and-readd replacement (final qty === submitted qty) preserves replacement item
+    act(() => {
+      result.current.cart.clearCart();
+      result.current.cart.addToCart(productA, 1);
+      result.current.cart.closeCart();
+    });
+    act(() => {
+      result.current.reconciliation.beginFlight(result.current.cart.items);
+    });
+    // Storage event observes removal -> remainingSubmittedQty drops to 0
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: CART_ITEMS_STORAGE_KEY,
+          newValue: JSON.stringify({ version: 2, items: [] }),
+        }),
+      );
+    });
+    // Then cross-tab re-adds A/1 before locked snapshot read
+    savePersistedCartItems([
+      {
+        id: productA.id,
+        slug: productA.slug,
+        categorySlug: productA.category.slug,
+        name: productA.name,
+        price: productA.price,
+        image: productA.images[0] ?? null,
+        inStock: true,
+        stock: 10,
+        quantity: 1,
+      },
+    ]);
+    await act(async () => {
+      await result.current.reconciliation.reconcileAfterSuccess();
+    });
+    expect(result.current.cart.items).toHaveLength(1);
+    expect(result.current.cart.items[0]?.id).toBe(productA.id);
+    expect(result.current.cart.items[0]?.quantity).toBe(1);
   });
 
   it('serializes withCartStorageLock across await boundaries, flushes queued saves on pagehide, and bounds stalled CEP lookup', async () => {
@@ -842,5 +1010,71 @@ describe('useCheckout hooks, PCI-safe MutationCache, and i18n parity', () => {
     });
     expect(result.current.address).toBeNull();
     expect(result.current.isError).toBe(false);
+
+    // Timed-out / null CEP lookup is NOT cached fresh (staleTime: 0), so remounting retries lookup
+    const { unmount: unmountFirstCep } = renderHook(
+      () => usePostalCodeLookup('01001000', true, 30),
+      { wrapper },
+    );
+    unmountFirstCep();
+    expect(stalledLookup.lookup).toHaveBeenCalledTimes(2);
+
+    // withBoundedCartStorageLock waits if the task already started before timeoutMs
+    let taskFinished = false;
+    const boundedResult = await withBoundedCartStorageLock(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      taskFinished = true;
+    }, 15);
+    expect(boundedResult.acquired).toBe(true);
+    expect(taskFinished).toBe(true);
+
+    // useCreateOrderMutation throws ContractViolationError when repository returns drifted DTO
+    const invalidRepo: CheckoutRepository = {
+      createOrder: vi.fn().mockResolvedValue({ invalid: true }),
+      getOrderById: vi.fn().mockResolvedValue(null),
+    };
+    const invalidWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <CheckoutServicesProvider
+          checkoutRepository={invalidRepo}
+          postalCodeLookup={new MockPostalCodeLookupAdapter()}
+          regionCapabilities={BR_CHECKOUT_CAPABILITIES}
+        >
+          {children}
+        </CheckoutServicesProvider>
+      </QueryClientProvider>
+    );
+    const { result: invalidMutation } = renderHook(
+      () => useCreateOrderMutation(),
+      { wrapper: invalidWrapper },
+    );
+    await expect(
+      invalidMutation.current.submitOrder(
+        {
+          idempotencyKey: 'idem-contract-drift',
+          currency: 'BRL',
+          items: [{ productId: productA.id, quantity: 1 }],
+          shippingMethod: 'standard',
+          customer: {
+            fullName: 'Ada Lovelace',
+            email: 'ada@example.com',
+            phone: '+5511999998888',
+            documentType: 'CPF',
+            maskedDocumentValue: '***.***.***-25',
+          },
+          address: {
+            country: 'BR',
+            postalCode: '01001000',
+            street: 'Praca da Se',
+            number: '100',
+            neighborhood: 'Se',
+            city: 'Sao Paulo',
+            state: 'SP',
+          },
+          payment: { method: 'pix' },
+        },
+        { document: { type: 'CPF', value: '52998224725' } },
+      ),
+    ).rejects.toBeInstanceOf(ContractViolationError);
   });
 });

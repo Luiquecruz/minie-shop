@@ -668,4 +668,74 @@ describe('OrderConfirmationPage (Slice 4)', () => {
       await screen.findByText(created.orderNumber),
     ).toBeInTheDocument();
   });
+
+  it('shows manual-copy Pix guidance on clipboard failure and renders memory-only storage warning notice', async () => {
+    const product = FIXTURE_PRODUCTS_DETAIL[0];
+    if (!product) {
+      throw new Error('Missing fixture product');
+    }
+
+    const repo = new MockCheckoutRepository();
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      });
+
+    let createdId = '';
+    try {
+      const created = await repo.createOrder(
+        {
+          currency: 'BRL',
+          items: [{ productId: product.id, quantity: 1 }],
+          shippingMethod: 'standard',
+          promoCode: null,
+          orderNote: null,
+          customer: {
+            fullName: 'Ada Lovelace',
+            email: 'ada@example.com',
+            phone: '+5511999998888',
+            document: { type: 'CPF', value: '52998224725' },
+          },
+          address: {
+            country: 'BR',
+            postalCode: '01001000',
+            street: 'Praca da Se',
+            number: '100',
+            complement: null,
+            neighborhood: 'Se',
+            city: 'Sao Paulo',
+            state: 'SP',
+          },
+          payment: { method: 'pix' },
+        },
+        { idempotencyKey: 'idem-clipboard-memory' },
+      );
+      createdId = created.orderId;
+    } finally {
+      setItemSpy.mockRestore();
+    }
+
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(
+      new Error('Clipboard blocked'),
+    );
+
+    renderConfirmationRoute(createdId, repo, 'en');
+
+    expect(
+      await screen.findByText(/held in memory for this tab only/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Copy Pix code/i }));
+
+    expect(
+      await screen.findByText(
+        /Automatic clipboard copy is unavailable\. Select the Pix code above and copy it manually\./i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Pix code copied to clipboard\./i),
+    ).not.toBeInTheDocument();
+  });
 });

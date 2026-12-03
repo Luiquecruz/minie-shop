@@ -400,24 +400,39 @@ export const enMessages = {
   'checkout.installmentFirstNote':
     'First installment {first} (includes {diff} remainder cent(s)); remaining {rest}.',
   'checkout.submitOrder': 'Place order · {total}',
+  'checkout.submitOrderPending': 'Place order',
   'checkout.submittingOrder': 'Placing order...',
 
   // Checkout Zod Error Codes
   'checkout.error.fullNameRequired': 'Enter your full name.',
   'checkout.error.fullNameTooShort':
     'Full name must be at least 2 characters long.',
+  'checkout.error.fullNameTooLong':
+    'Full name must be 120 characters or fewer.',
   'checkout.error.invalidEmail': 'Enter a valid email address.',
   'checkout.error.invalidPhone':
     'Enter a valid Brazilian phone number with area code (10 or 11 digits).',
   'checkout.error.invalidCpf': 'Enter a valid 11-digit CPF.',
   'checkout.error.invalidPostalCode': 'Enter a valid 8-digit postal code (CEP).',
   'checkout.error.streetRequired': 'Enter the street name.',
+  'checkout.error.streetTooLong':
+    'Street name must be 160 characters or fewer.',
   'checkout.error.numberRequired': 'Enter the street number.',
+  'checkout.error.numberTooLong':
+    'Street number must be 30 characters or fewer.',
+  'checkout.error.invalidComplement': 'Complement must be text.',
+  'checkout.error.complementTooLong':
+    'Complement must be 120 characters or fewer.',
   'checkout.error.neighborhoodRequired': 'Enter the neighborhood.',
+  'checkout.error.neighborhoodTooLong':
+    'Neighborhood must be 120 characters or fewer.',
   'checkout.error.cityRequired': 'Enter the city.',
+  'checkout.error.cityTooLong': 'City must be 120 characters or fewer.',
   'checkout.error.invalidState': 'Select a valid Brazilian state (UF).',
   'checkout.error.invalidCardNumber': 'Enter a valid card number.',
   'checkout.error.cardholderRequired': 'Enter the cardholder name.',
+  'checkout.error.cardholderTooLong':
+    'Cardholder name must be 120 characters or fewer.',
   'checkout.error.invalidCardExpiry': 'Enter expiration in MM/YY format.',
   'checkout.error.cardExpired': 'This card expiration date is in the past.',
   'checkout.error.invalidCvv': 'Enter a valid 3-digit CVV.',
@@ -447,6 +462,10 @@ export const enMessages = {
     'Scan the QR code or copy the Pix code below within 1 hour to complete this simulated payment.',
   'confirmation.pixCopyCode': 'Copy Pix code',
   'confirmation.pixCopied': 'Pix code copied to clipboard.',
+  'confirmation.pixCopyManualFallback':
+    'Automatic clipboard copy is unavailable. Select the Pix code above and copy it manually.',
+  'confirmation.memoryOnlyNotice':
+    'Browser storage is restricted, so this simulated order is held in memory for this tab only and will not persist after a full reload.',
   'confirmation.pixExpiresAt': 'Expires at {time}',
   'confirmation.pixCountdown': 'Time remaining: {remaining}',
   'confirmation.pixExpiredTitle': 'Pix payment window expired',

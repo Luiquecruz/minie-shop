@@ -102,7 +102,7 @@ const ELO_6_DIGIT_RANGES: readonly (readonly [number, number])[] = [
 
 const HIPERCARD_BIN_REGEX = /^(?:606282|3841(?:00|40|60)|637(?:095|568|599|609|612))/;
 const CARD_EXPIRY_REGEX = /^(0[1-9]|1[0-2])\/(\d{2})$/;
-const EXTRA_INSTALLMENT_RATE_STEP_PERCENT = 1.5;
+const EXTRA_INSTALLMENT_RATE_STEP_BPS = 150;
 
 function isEloBin(digits: string): boolean {
   if (digits.startsWith('509')) {
@@ -243,17 +243,13 @@ export function calculateInstallmentSchedule(
   const options: InstallmentOption[] = [];
 
   for (let count = 1; count <= cappedMax; count += 1) {
-    const interestRatePercent =
+    const rateBps =
       count <= INTEREST_FREE_INSTALLMENTS
         ? 0
-        : Number(
-            ((count - INTEREST_FREE_INSTALLMENTS) * EXTRA_INSTALLMENT_RATE_STEP_PERCENT).toFixed(2),
-          );
-    const totalCents =
-      interestRatePercent === 0
-        ? safeBaseCents
-        : Math.round(safeBaseCents * (1 + interestRatePercent / 100));
-    const interestCents = totalCents - safeBaseCents;
+        : (count - INTEREST_FREE_INSTALLMENTS) * EXTRA_INSTALLMENT_RATE_STEP_BPS;
+    const interestRatePercent = rateBps === 0 ? 0 : rateBps / 100;
+    const interestCents = rateBps === 0 ? 0 : Math.round((safeBaseCents * rateBps) / 10_000);
+    const totalCents = safeBaseCents + interestCents;
     const installmentCents = Math.floor(totalCents / count);
     const remainderCents = totalCents % count;
     const firstInstallmentCents = installmentCents + remainderCents;
@@ -300,7 +296,7 @@ const creditCardPaymentFormSchema = z
       .string({ error: 'checkout.error.cardholderRequired' })
       .trim()
       .min(2, { error: 'checkout.error.cardholderRequired' })
-      .max(120),
+      .max(120, { error: 'checkout.error.cardholderTooLong' }),
     expiry: z
       .string({ error: 'checkout.error.invalidCardExpiry' })
       .trim()
@@ -350,7 +346,7 @@ export const checkoutFormSchema = z.object({
     fullName: z
       .string({ error: 'checkout.error.fullNameRequired' })
       .trim()
-      .max(120)
+      .max(120, { error: 'checkout.error.fullNameTooLong' })
       .superRefine((val, ctx) => {
         if (val.length === 0) {
           ctx.addIssue({
@@ -416,23 +412,28 @@ export const checkoutFormSchema = z.object({
       .string({ error: 'checkout.error.streetRequired' })
       .trim()
       .min(2, { error: 'checkout.error.streetRequired' })
-      .max(160),
+      .max(160, { error: 'checkout.error.streetTooLong' }),
     number: z
       .string({ error: 'checkout.error.numberRequired' })
       .trim()
       .min(1, { error: 'checkout.error.numberRequired' })
-      .max(30),
-    complement: z.string().trim().max(120).nullable().optional(),
+      .max(30, { error: 'checkout.error.numberTooLong' }),
+    complement: z
+      .string({ error: 'checkout.error.invalidComplement' })
+      .trim()
+      .max(120, { error: 'checkout.error.complementTooLong' })
+      .nullable()
+      .optional(),
     neighborhood: z
       .string({ error: 'checkout.error.neighborhoodRequired' })
       .trim()
       .min(2, { error: 'checkout.error.neighborhoodRequired' })
-      .max(120),
+      .max(120, { error: 'checkout.error.neighborhoodTooLong' }),
     city: z
       .string({ error: 'checkout.error.cityRequired' })
       .trim()
       .min(2, { error: 'checkout.error.cityRequired' })
-      .max(120),
+      .max(120, { error: 'checkout.error.cityTooLong' }),
     state: z
       .string({ error: 'checkout.error.invalidState' })
       .trim()
